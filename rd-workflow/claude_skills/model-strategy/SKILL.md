@@ -7,29 +7,6 @@ description: Configure model strategy per workflow stage — show stage recommen
 
 워크플로 단계별 모델 추천을 보여 주고, 구현 subagent 의 모델·effort 를 `rd-workflow/config/models.json` 에 저장하는 대화형 위저드.
 
-## rd-workflow 버전 대조
-
-이 skill 은 아래 `RD_SKILL_BASE` 보다 나중에 배포된 rd-workflow 를 전제한다. 첫 작업 단계보다 먼저, 프로젝트 루트에서 아래 명령을 이 호출에서 한 번 실행한다.
-
-- 출력이 없으면 그대로 진행한다.
-- 출력이 있으면 출력 전문을 사용자에게 알리고, 템플릿을 sync 할지 그대로 계속할지 묻고 멈춘다. 사용자가 계속을 지시하면 진행한다.
-- autopilot·무인 실행처럼 물을 사람이 없으면 계속하지 않고 그 출력을 중단 사유로 보고한다.
-
-```bash
-bash -s <<'RD_SKILL_COMPAT'
-RD_SKILL_BASE=2026-11-21-001711 RD_SKILL_NAME=model-strategy
-vf="rd-workflow/VERSION"
-if [ ! -f "$vf" ] && [ -f "_ROOT_FILES/rd-workflow/VERSION" ]; then exit 0; fi
-v=""; [ -f "$vf" ] && v="$(cat "$vf")"; v="${v#lite-}"
-if [[ "$v" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}$ ]] && [[ "$v" > "$RD_SKILL_BASE" ]]; then exit 0; fi
-echo "rd-workflow 버전 불일치 — skill '$RD_SKILL_NAME' 은 $RD_SKILL_BASE 보다 나중에 배포된 rd-workflow 가 필요합니다."
-echo "프로젝트: $PWD"
-echo "프로젝트 VERSION: ${v:-없음} (파일: $vf)"
-echo "이 상태로 진행하면 skill 이 가리키는 문서 절·스크립트·인자가 없어 중간에 실패할 수 있습니다."
-echo "해결: 템플릿을 sync 하십시오 (/tpl update 또는 rd-workflow/docs/guides/sync_template.md 절차)."
-RD_SKILL_COMPAT
-```
-
 ## 사용 시점
 
 - 프로젝트 초기 설정 시
@@ -43,7 +20,7 @@ RD_SKILL_COMPAT
 | 키 | 단계 | 제어 | 설명 |
 |----|------|------|------|
 | `orchestration` | 오케스트레이션 | advisory | 메인 세션 — 워크플로 전체 진행 |
-| `brainstorming` | 브레인스토밍 | advisory | 설계 탐색, 대안 제시 |
+| `design` | 설계 문답 | advisory | 설계 탐색, 대안 제시 |
 | `spec` | spec 작성 | advisory | 설계 구조화 |
 | `plan` | plan 작성 | advisory | spec → task 분해 |
 | `review_author` | review author 턴 | advisory | Reviewer 피드백 반영 |
@@ -144,8 +121,8 @@ effort 상속도 같은 transcript 를 읽습니다. `type` 이 `assistant` 인 
 | 단계 | 추천 모델 | 근거 | 제어 방식 | 위험 포인트 |
 |------|----------|------|-----------|------------|
 | orchestration | opus | 워크플로 판단, 규칙 준수 | advisory | - |
-| brainstorming | opus | 창의적 설계 판단 필요 | advisory | Sonnet은 얕은 대안 |
-| spec | sonnet | 설계 완료 후 구조화 | advisory | brainstorming 품질 의존 |
+| design | opus | 창의적 설계 판단 필요 | advisory | Sonnet은 얕은 대안 |
+| spec | sonnet | 설계 완료 후 구조화 | advisory | 설계 문답 품질 의존 |
 | plan | sonnet | spec → task 분해 | advisory | task 경계 품질 차이 가능 |
 | review_author | sonnet | 피드백 반영/수정 | advisory | Reviewer 잘못된 지적 무비판 수용 가능 |
 | subagent | sonnet (effort 비움 — Agent 도구 기본값) | plan 기반 구현 | **direct** | plan에 없는 예외 대처 약함 |
@@ -199,7 +176,7 @@ bash rd-workflow/scripts/model_select.sh apply <목록 파일>
 
 > 다음 구현 subagent dispatch 부터 적용됩니다. 이 체크아웃에서는 저장한 `models.json` 을 바로 읽습니다. 다른 체크아웃(기본 체크아웃·다른 작업 worktree)은 각자의 `models.json` 을 읽으므로, 이 체크아웃의 커밋하지 않은 변경은 그쪽에 닿지 않습니다. 그쪽에도 적용하려면 변경을 커밋해 그 체크아웃에 들이거나 그곳에서 `/model-strategy` 를 다시 실행하십시오.
 >
-> **참고:** orchestration, brainstorming, spec, plan, review_author, archive 단계는 메인 세션 모델에 의존합니다. 이 단계들의 모델을 변경하려면 Claude Code 세션을 해당 모델로 시작하세요.
+> **참고:** orchestration, design, spec, plan, review_author, archive 단계는 메인 세션 모델에 의존합니다. 이 단계들의 모델을 변경하려면 Claude Code 세션을 해당 모델로 시작하세요.
 
 ## 오류 처리
 

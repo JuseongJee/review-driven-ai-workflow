@@ -16,29 +16,6 @@ Typical user requests:
 - "리뷰 모델 바꿔줘" → setup 실행
 - "codex effort high 로 바꿔줘" → [한 칸만 바꾸기](#set)
 
-## rd-workflow 버전 대조
-
-이 skill 은 아래 `RD_SKILL_BASE` 보다 나중에 배포된 rd-workflow 를 전제한다. 첫 작업 단계보다 먼저, 프로젝트 루트에서 아래 명령을 이 호출에서 한 번 실행한다.
-
-- 출력이 없으면 그대로 진행한다.
-- 출력이 있으면 출력 전문을 사용자에게 알리고, 템플릿을 sync 할지 그대로 계속할지 묻고 멈춘다. 사용자가 계속을 지시하면 진행한다.
-- autopilot·무인 실행처럼 물을 사람이 없으면 계속하지 않고 그 출력을 중단 사유로 보고한다.
-
-```bash
-bash -s <<'RD_SKILL_COMPAT'
-RD_SKILL_BASE=2026-11-21-001711 RD_SKILL_NAME=review-config
-vf="rd-workflow/VERSION"
-if [ ! -f "$vf" ] && [ -f "_ROOT_FILES/rd-workflow/VERSION" ]; then exit 0; fi
-v=""; [ -f "$vf" ] && v="$(cat "$vf")"; v="${v#lite-}"
-if [[ "$v" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}$ ]] && [[ "$v" > "$RD_SKILL_BASE" ]]; then exit 0; fi
-echo "rd-workflow 버전 불일치 — skill '$RD_SKILL_NAME' 은 $RD_SKILL_BASE 보다 나중에 배포된 rd-workflow 가 필요합니다."
-echo "프로젝트: $PWD"
-echo "프로젝트 VERSION: ${v:-없음} (파일: $vf)"
-echo "이 상태로 진행하면 skill 이 가리키는 문서 절·스크립트·인자가 없어 중간에 실패할 수 있습니다."
-echo "해결: 템플릿을 sync 하십시오 (/tpl update 또는 rd-workflow/docs/guides/sync_template.md 절차)."
-RD_SKILL_COMPAT
-```
-
 ## 서브커맨드 라우팅
 
 첫 번째 인자를 파싱한다:
@@ -203,7 +180,7 @@ AskUserQuestion으로 사용할 도구를 물어본다 (multiSelect). 선택지�
 - Codex 모델 (`review.codex.model`): 계열 이름(예: `sol`). `~/.codex/models_cache.json` 에서 그 계열의 최신 모델을 고른다. "Other"로 `gpt-6.2-sol` 같은 고정 이름도 받는다.
 - Codex effort 기본값 (`review.codex.effort`): `medium`·`high`·`xhigh`·`max`·`ultra`·`highest`. 모델이 지원하지 않는 단계는 리뷰 턴이 바로 아래 지원 단계로 낮추고 경고한다.
 - Codex small-task effort (`review.codex.small_task_effort`, `standard` 등급 리뷰 — 세션 `execution-path: small-task`): `medium` (Recommended)·`high`.
-  **`low`·`minimal`·`lowest` 는 선택지로 제시하지 않는다.** `standard` 는 REQUEST review·spec/plan review 를 생략해 final diff review 가 유일한 게이트이므로 `medium` 이 허용 하한이다. 사용자가 "Other"로 `low` 이하를 입력하면 "파이프라인이 경고 후 값을 전달하지 않는다(보정하지 않음)"고 알리고 그대로 기록하지 않는다.
+  **`low`·`minimal`·`lowest` 는 선택지로 제시하지 않는다.** `standard` 는 spec/plan review 를 생략해 final diff review 가 유일한 게이트이므로 `medium` 이 허용 하한이다. 사용자가 "Other"로 `low` 이하를 입력하면 "파이프라인이 경고 후 값을 전달하지 않는다(보정하지 않음)"고 알리고 그대로 기록하지 않는다.
 - Codex 리뷰 종류별 effort (`review.codex.review_types.<종류>.effort`): 사용자가 원할 때만 종류(`request-review`·`spec-plan-review`·`diff-review`·`project-context-review`)를 골라 Codex effort 기본값과 같은 선택지로 묻는다.
 
 ### 6. 저장 목록 만들기

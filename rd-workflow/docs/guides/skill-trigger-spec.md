@@ -43,7 +43,7 @@ skill의 `description`(SKILL.md frontmatter)을 바꿀 때:
 
 ### request-to-reviewed-plan
 
-REQUEST review → spec/plan 작성 → spec/plan review까지 끌고 갑니다. 새 기능·중간 이상 변경에 쓰며, 기존 `REQUEST.md`가 있어야 합니다.
+spec/plan 작성 → spec/plan review(REQUEST 포함)까지 끌고 갑니다. 새 기능·중간 이상 변경에 쓰며, 기존 `REQUEST.md`가 있어야 합니다.
 
 - **should-trigger**
   - "이 요구사항으로 request-to-reviewed-plan으로 진행해줘"

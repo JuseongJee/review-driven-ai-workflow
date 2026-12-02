@@ -19,8 +19,9 @@ small-task / existing-code-change / new-feature-or-large-task
 -
 
 ## Constraints
-<!-- 범위 밖으로 빼는 후속 작업은 한 줄에 1건씩 「- 후속 FR: <slug> — <한 줄 설명>」 으로 적습니다.
-     아카이브 때 그 slug 가 백로그(backlog/items/)에 있는지 확인해 알립니다. 없으면 등록을 맡을 곳을 정합니다. -->
+<!-- 범위 밖으로 빼는 항목은 「- 정리 후보: <항목> — <사유>」 로 적고 완료 보고 「정리 후보」 로 넘깁니다.
+     「- 범위 밖:」 줄은 사람이 정한 범위 결정 전용입니다(리뷰어 지시가 읽습니다).
+     AI 는 이 항목을 FR 로 등록하지 않습니다. 등록은 사용자가 /fr add 로 고릅니다. -->
 -
 
 ## Acceptance Criteria

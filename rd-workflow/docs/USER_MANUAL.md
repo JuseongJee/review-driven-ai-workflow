@@ -45,7 +45,6 @@ Claude Code + Codex 기반 리뷰 주도 AI 개발 워크플로 템플릿의 전
 ### 전제 조건
 
 - [Claude Code](https://claude.ai/code) 설치 및 로그인
-- [Superpowers](https://github.com/anthropics/claude-code-superpowers) 플러그인 설치
 
 ### 2.1 템플릿 설치
 
@@ -130,16 +129,9 @@ example 값으로 덮여 사라집니다. 그래서 **경로가 없을 때만** 
 | **PROJECT_CONTEXT.md** | 프로젝트 메타데이터 | 초기 설정 시 한 번, 이후 거의 불변 |
 | **WORKING_WITH_AI.md** | 사용자 치트시트 | 참조용 (수정 불필요) |
 
-### 3.3 Superpowers
+### 3.3 구현 방식
 
-Claude Code의 내장 워크플로 기능입니다. 큰 작업에서는 반드시 사용합니다.
-
-| 단계 | Superpowers 모드 | 산출물 |
-|------|-----------------|--------|
-| 설계 | `brainstorming` | 요구사항 탐색, 설계 대안 비교 |
-| 계획 | `writing-plans` | spec + plan 파일 |
-| 구현 | `subagent-driven-development` (기본) | 코드 변경 |
-| 구현 (대안) | `executing-plans` | 단일 세션 구현 (task 1개+파일 3개 이하, 또는 task 2개+동일 파일 1개일 때 자동 선택) |
+구현의 기본은 세션이 직접 구현하는 것입니다. plan 이 파일이 겹치지 않는 task 여럿으로 나뉠 때만 subagent 로 나눕니다.
 
 ### 3.4 Future Request (FR)
 
@@ -165,13 +157,12 @@ blocked (무인 드레인 set-aside → validated 로 복원 재시도)
 
 AI가 자동으로:
 1. `REQUEST.md` 작성
-2. REQUEST review (Codex가 검토)
-3. Brainstorming → spec → plan 작성
-4. Spec/plan review
-5. 구현 (subagent dispatch — 병렬·순차 모두 가능)
-6. 검증 (`test.sh`, `lint.sh`, `typecheck.sh`, `build.sh`)
-7. Final diff review
-8. REQUEST 아카이브 + 완료 보고
+2. spec → plan 작성
+3. Spec/plan review (REQUEST 도 함께 검토)
+4. 구현 (세션이 직접 구현, 파일이 겹치지 않는 task 여럿이면 subagent 로 나눔)
+5. 검증 (`test.sh`, `lint.sh`, `typecheck.sh`, `build.sh`)
+6. Final diff review
+7. REQUEST 아카이브 + 완료 보고
 
 또는 단계별로:
 
@@ -309,9 +300,8 @@ rd-workflow-workspace/handoffs/review_pipeline/{session-id}/
 
 | 종류 | 타이밍 | 검토 대상 |
 |------|--------|----------|
-| **REQUEST review** | REQUEST 작성 직후 | 요구사항 명확성, 리스크, 완료 조건 |
-| **Spec/Plan review** | spec + plan 작성 직후 | 설계 적절성, 엣지 케이스, 더 단순한 대안 |
-| **Final diff review** | 구현 + 검증 완료 후 | 논리 버그, 회귀 위험, 보안, 유지보수성 |
+| **Spec/Plan review** | spec + plan 작성 직후 | REQUEST 의 요구사항·완료 조건, 설계 적절성, 엣지 케이스, 더 단순한 대안 |
+| **Final diff review** | 구현 + 검증 완료 후 | 논리 버그, 회귀 위험, 보안, 테스트가 실수를 잡는지 |
 
 ### 6.3 리뷰 흐름
 
@@ -321,9 +311,11 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
   피드백 반영 ← 이의 제기    이의 없음 → 완료
 ```
 
-- Reviewer가 "이의 없음"을 명시할 때까지 반복
-- 일반 모드: 최대 20턴 / Autopilot 모드: 최대 50턴
-- 턴 한도 도달 시 사용자에게 넘김 (`awaiting-user`)
+- Reviewer가 "이의 없음"을 명시할 때까지 반복합니다. 종결을 막는 이의가 남아 있는 동안 사용자를 기다리지 않습니다
+- 종결을 막는 이의는 동작 결함과 실수를 잡지 못하는 테스트뿐입니다. 기록·형식 지적은 참고 줄로만 남습니다
+- 드문 환경에서만 생기는 문제는 고치지 않고 `범위 밖:` 줄로 남습니다. 작업이 끝나면 그 목록을 보이고 FR 로 등록할지 묻습니다
+- 턴 한도는 리뷰가 끝없이 도는 것을 막는 장치입니다. 일반 모드: 최대 20턴 / Autopilot 모드: 최대 50턴
+- 사용자에게 넘기는 경우(`awaiting-user`)는 요구사항·범위가 바뀌는 선택이 필요할 때와 턴 한도에 닿았을 때뿐입니다
 
 ### 6.4 리뷰 도구
 
@@ -491,7 +483,7 @@ UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
 
 | 스크립트 | 용도 |
 |---------|------|
-| `rd-workflow/scripts/prepare_review_pipeline.sh <종류>` | 리뷰 세션 생성 (`request` / `spec-plan` / `diff`) |
+| `rd-workflow/scripts/prepare_review_pipeline.sh <종류>` | 리뷰 세션 생성 (`spec-plan` / `diff`, 옛 작업 호환 `request`) |
 | `rd-workflow/scripts/run_review_turn.sh <session-path>` | 리뷰 턴 한 회 실행 |
 | `rd-workflow/scripts/review_common.sh` | 공통 함수 (직접 실행 안 함) |
 
@@ -624,7 +616,7 @@ AI가 절차를 놓칠 때 수동으로 보정할 수 있습니다:
 | 상황 | 프롬프트 파일 |
 |------|-------------|
 | REQUEST부터 plan까지 한 번에 | `rd-workflow/docs/prompts/recovery/request_to_reviewed_plan_full.md` |
-| Superpowers 없이 plan 작성 | `rd-workflow/docs/prompts/recovery/write_plan_without_skill.md` |
+| plan 만 따로 작성 | `rd-workflow/docs/prompts/recovery/write_plan_without_skill.md` |
 | 리뷰 수동 시작 | `rd-workflow/docs/prompts/manual/review_pipeline_start_manual.md` |
 | 리뷰 수동 이어가기 | `rd-workflow/docs/prompts/manual/review_pipeline_continue_manual.md` |
 
@@ -647,5 +639,4 @@ AI가 절차를 놓칠 때 수동으로 보정할 수 있습니다:
 ### 절대 규칙 (AI가 반드시 지키는 것)
 
 1. `standard`·`full` 은 구현 완료 후 반드시 final diff review (`light` 는 커밋 전 재분류)
-2. 큰 작업에서 Superpowers 반드시 사용
-3. 구현 후 검증 스크립트 실행 (`test.sh`, `lint.sh`, `typecheck.sh`, `build.sh`)
+2. 구현 후 검증 스크립트 실행 (`test.sh`, `lint.sh`, `typecheck.sh`, `build.sh`)
