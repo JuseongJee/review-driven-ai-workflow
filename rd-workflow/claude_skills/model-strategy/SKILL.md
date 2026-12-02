@@ -20,7 +20,7 @@ description: Configure model strategy per workflow stage — show stage recommen
 | 키 | 단계 | 제어 | 설명 |
 |----|------|------|------|
 | `orchestration` | 오케스트레이션 | advisory | 메인 세션 — 워크플로 전체 진행 |
-| `design` | 설계 문답 | advisory | 설계 탐색, 대안 제시 |
+| `design` | 설계 문답 | advisory | `full` spec 전의 `brainstorming`, `/fr do` 의 설계 문답 회차 — 의도 끌어내기, 대안 비교 |
 | `spec` | spec 작성 | advisory | 설계 구조화 |
 | `plan` | plan 작성 | advisory | spec → task 분해 |
 | `review_author` | review author 턴 | advisory | Reviewer 피드백 반영 |

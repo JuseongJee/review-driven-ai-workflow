@@ -244,6 +244,7 @@ Notion/Confluence 등에 기획서가 있을 때:
 |------|----------|------|
 | **workflow-router** | 내부 자동 호출 | 현재 상태에 맞는 다음 스킬 추천 |
 | **request-to-reviewed-plan** | `"request-to-reviewed-plan으로 진행"` | REQUEST → spec → plan → 리뷰 (큰 작업 전체 흐름) |
+| **brainstorming** | `"brainstorming 으로 설계부터 같이 정해줘"` | 무엇을·왜가 덜 정해진 요청의 설계 문답. `full` spec 전에 `request-to-reviewed-plan` 이 부르고, 결과는 그 spec 이 됨. 자율 진행 중에는 쓰지 않음 |
 | **small-task-implement** | `"standard 로 구현해줘"` | `standard` 등급 구현 |
 | **implement-reviewed-plan** | `"구현 시작해줘"` | 리뷰된 plan 기반 구현 |
 | **final-diff-review** | `"diff review 해줘"` | 최종 코드 리뷰 (`standard`·`full` 의 마지막 단계) |
@@ -364,6 +365,7 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
 | `default_branch` | lifecycle·diff review 기준 기본 브랜치. 빈 값이면 자동 검출 (origin/HEAD → main/master 유일 매치). 검출 실패·모호 시 이 키 설정을 안내하는 에러 출력 | `""` / `"main"` / `"trunk"` |
 | `review_input_warn_lines` | diff review 준비 때 변경 행 수(추가+삭제)가 이 값을 넘으면 경고. 세션 생성은 막지 않음. `0` 은 끔, 정수가 아니면 기본값 | `8000` / `0` |
 | `default_execution_mode` | 기본 실행 모드. **기본값은 `"semi-auto"`** — 배포본의 `workflow.json` 이 이 값을 담고 있고, 파일이나 키가 없어도 `semi-auto` 로 판정합니다. **단계마다 확인받는 종전 동작으로 되돌리려면 이 키에 `"manual"` 을 적습니다.** 값을 판정할 수 없으면(파싱 실패·허용되지 않는 값 등) `manual` 로 떨어지며 경고가 표시됩니다. 세션 지시("이번엔 수동으로")가 이 값보다 우선합니다. 상세 판정 규칙은 `rd-workflow/docs/flows/AUTONOMY.md` | `"semi-auto"`(기본) / `"manual"` |
+| `publish_approval` | 리뷰·봉인을 마친 작업의 발행 승인 주체. `caller`(기본 — 호출 세션이 있으면 호출 세션이 허가, 없으면 사용자에게 물음) / `user`(언제나 사용자에게 물음) / `auto`(프로젝트가 발행을 미리 승인 — 호출 세션이 없어도 묻지 않고 `archive.sh --auto-publish` 로 발행하고 결과를 보고). `auto` 는 기본 브랜치에 커밋해 push 해야 인정되며(작업 브랜치에서만 켜면 경고 뒤 기본 브랜치 값), 이의를 덮은 종결·검증 안 된 마커·리뷰가 보지 않은 미push 커밋·우회 옵션이 있으면 지금처럼 묻습니다. 허용 밖 값은 `user`. 정본: `rd-workflow/docs/flows/AUTONOMY.md` 「종결 마커(seal)와 발행 승인」 | `"caller"`(기본) / `"user"` / `"auto"` |
 | `team_publish` | overlay 작업의 팀 저장소 반영 방식. `mode`: `pr`(기본 — 팀 브랜치 push + PR, merge 뒤 발행) / `push`(대상 브랜치에 직접 push, 사용자 승인 뒤 `--approve-push`) / `manual`(반영하지 않음, 종전 방식). `base`: PR·push 대상 브랜치(빈 값이면 GitHub 기본 브랜치). `branch_prefix`: 팀 브랜치 접두어. `light`: `pr`(반영 대상 submodule 을 바꾼 `light` 를 `standard` 로 상향) / `merge`. `submodules.<경로>` 로 submodule 별 덮어쓰기. 키가 없으면 기본값으로 동작하고 첫 실행 때 안내합니다. 이전 방식으로 두려면 `mode` 를 `manual` 로 적습니다. 흐름은 `rd-workflow/docs/flows/WORKFLOW.md` 「`PR 검토 중` — 팀 저장소 반영」 | `"pr"`(기본) / `"push"` / `"manual"` |
 
 ### 7.2 review-tools.json · models.json
@@ -522,6 +524,7 @@ UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
     ├── claude_skills/           # AI 스킬 (SKILL.md)
     │   ├── workflow-router/         # 다음 단계 추천
     │   ├── request-to-reviewed-plan/# REQUEST → 리뷰된 plan
+    │   ├── brainstorming/           # 설계 문답 (외부 원본 사본, LICENSE·UPSTREAM 동봉)
     │   ├── small-task-implement/    # 작은 작업 구현
     │   ├── implement-reviewed-plan/ # plan 기반 구현
     │   ├── final-diff-review/       # 최종 diff 리뷰

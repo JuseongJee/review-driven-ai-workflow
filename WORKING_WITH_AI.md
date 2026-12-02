@@ -50,6 +50,7 @@
 | 요청 예시 | 동작 |
 |----------|------|
 | "이 요구사항으로 진행해줘" | REQUEST → review → spec/plan → 구현 |
+| "brainstorming 으로 설계부터 같이 정해줘" | 설계 문답으로 무엇을·왜를 정해 spec 으로 씀 |
 | "standard 로 구현해줘" | 축약 REQUEST → 구현 → final diff review |
 | "autopilot으로 돌려줘" | FUTURE_REQUESTS에서 작업 꺼내 자동 실행 |
 | "이 기획문서로 REQUEST 만들어줘" | 외부 문서 → REQUEST 변환 |
