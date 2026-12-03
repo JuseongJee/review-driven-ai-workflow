@@ -25,7 +25,7 @@ Execution rules:
   | 진입 Status | 처리 |
   |---|---|
   | `구현 대기` | 증거를 먼저 검사한다. 유효하면 구현 착수 직전에 `bash rd-workflow/scripts/rd task set-status "구현 중"` 을 실행하고 진행한다. 무효이면(예: 종결 뒤 skill 밖에서 spec 이 수정됨) 상태·구현 모두 바꾸지 않고 「증거가 무효일 때」를 따른다 |
-  | `대기 중` · `REQUEST review 대기` · `spec/plan review 대기` | 증거를 먼저 검사한다. 유효하면 `request-to-reviewed-plan` 의 `## Status 전이` 표에서 남은 전이를 순서대로 실행해 `구현 대기` 로 맞춘 뒤 `구현 중` 으로 전이한다. 무효이면 상태·구현 모두 바꾸지 않고 「증거가 무효일 때」를 따른다 |
+  | `대기 중` · `spec/plan review 대기` | 증거를 먼저 검사한다. 유효하면 `request-to-reviewed-plan` 의 `## Status 전이` 표에서 남은 전이를 순서대로 실행해 `구현 대기` 로 맞춘 뒤 `구현 중` 으로 전이한다. 무효이면 상태·구현 모두 바꾸지 않고 「증거가 무효일 때」를 따른다 |
   | `구현 중` | 이미 착수한 재개이므로 증거를 다시 검사하지 않고 전이 없이 진행한다. 착수 뒤 spec/plan 변경이 필요해지면 `구현 중` → `spec/plan 작성 중` 으로 되돌려 `/request-to-reviewed-plan` 으로 보낸다 |
   | `spec/plan 작성 중` | 재작업 중이므로 구현하지 않고 `/request-to-reviewed-plan` 을 안내하며 중단한다. 아래 복구 (나) 는 이 값에 적용하지 않는다 |
   | `검증 중` · `diff review 대기` · `아카이브 보류` | 이 skill 의 착수 지점이 아니므로 상태를 바꾸지 않고 현재 단계의 skill 을 안내한다 |
@@ -45,7 +45,7 @@ Execution rules:
   > 이 프로젝트의 리뷰 표준 `rd-workflow-workspace/review-standards.md` 를 구현 전에 읽고 따르십시오. final diff review 리뷰어가 같은 표준으로 이 변경을 검토합니다.
 - **변이 확인(선택)**: plan 의 task 에 `변이:` 줄이 있으면 dispatch prompt 에 그 줄을 그대로 넣고, 구현자가 `rd-workflow/docs/guides/mutation-check.md` 「절차」대로 주입·원복해 결과표 행(실제 출력 포함)을 결과로 반환하게 한다. 출력 없는 "확인했다" 는 받지 않는다. 무효 분류는 가이드 「유효 증거 4조건」 절의 닫힌 목록 사유로만 하고 무효 실행도 `무효(사유)` 행으로 결과표에 남기라고 dispatch prompt 에 적는다. 결과표 기준은 `git rev-parse --short HEAD` 출력의 실제 값으로 적고 명령 문자열을 남기지 않으라고도 적는다. task review 는 `검증됨` 행이 유효 증거 4조건을 지키는지 점검하고, `생존` 행은 그 task 의 결함으로 되돌린다. `무효(사유)` 행도 점검해, 사유가 목록 밖이거나 적힌 사유가 실제로 성립하지 않으면 그 task 의 결함으로 되돌린다.
 - **구현 중 변경 기록**: 구현 결과의 동작·인터페이스·파일 범위·테스트 구성·AC 해석이 reviewed spec·plan 의 문구와 달라졌으면 spec 본문은 고치지 않고 spec 끝 `## 구현 중 변경` 절(없으면 만든다)에 `- <무엇을 바꿨는지> — <왜> — plan Task <N>` 형식으로 한 항목씩 덧붙인다. 범위·요구사항이 바뀌는 발견은 `AUTONOMY.md` 중단 조건 3 으로 멈춘다.
-- **subagent 모델·effort**: 첫 subagent dispatch 전에 `bash rd-workflow/scripts/model_select.sh subagent` 를 한 번 실행하고, 이 skill 이 하는 모든 subagent dispatch(구현자·task reviewer)에 아래대로 Agent 도구 인자를 넘긴다.
+- **subagent 모델·effort**: 첫 subagent dispatch 전에 `bash rd-workflow/scripts/model_select.sh show subagent` 를 한 번 실행하고, 이 skill 이 하는 모든 subagent dispatch(구현자·task reviewer)에 아래대로 Agent 도구 인자를 넘긴다.
   - `model=` 줄에 값이 있으면 `model` 인자로 넘긴다. 비어 있으면 `model` 인자를 넘기지 않는다.
   - `effort=` 줄에 값이 있으면 `effort` 인자로 넘긴다. 이 값은 사용자가 `rd-workflow/config/models.json` 의 `subagent.claude.effort` 에 명시한 effort 다. 비어 있으면 `effort` 인자를 넘기지 않는다.
   - 명령이 없거나 실패하면 `model` 은 `sonnet` 으로 넘기고 `effort` 는 넘기지 않는다.

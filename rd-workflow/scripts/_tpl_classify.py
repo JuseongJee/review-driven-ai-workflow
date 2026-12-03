@@ -16,14 +16,14 @@ from _tpl_common import TplError, atomic_write, git_path, out, read_version, req
 
 # (경로 패턴, 정책, 수정·삭제 가능성). 패턴은 정확한 경로이거나 '/' 로 끝나는 디렉터리 prefix 이고, 더 긴 패턴이 이긴다.
 POLICY: list[tuple[str, str, str]] = [
-    ('rd-workflow/scripts/', '덮어쓰기', '템플릿에 없는 파일은 3단계 확인 뒤 삭제합니다.'),
+    ('rd-workflow/scripts/', '덮어쓰기', '템플릿에 없는 파일은 이전 배포 목록(`rd-workflow/TEMPLATE_FILES`)에 있을 때만 3단계 확인 뒤 삭제합니다. 목록에 없으면 프로젝트 소유로 보존하고, 목록이 없으면 판단 필요(`ask`)입니다.'),
     ('rd-workflow/scripts/build.sh', '미전파', '프로젝트별 명령이 들어 있어 덮어쓰지도 지우지도 않습니다.'),
     ('rd-workflow/scripts/test.sh', '미전파', '프로젝트별 명령이 들어 있어 덮어쓰지도 지우지도 않습니다.'),
     ('rd-workflow/scripts/lint.sh', '미전파', '프로젝트별 명령이 들어 있어 덮어쓰지도 지우지도 않습니다.'),
     ('rd-workflow/scripts/typecheck.sh', '미전파', '프로젝트별 명령이 들어 있어 덮어쓰지도 지우지도 않습니다.'),
-    ('rd-workflow/docs/', '덮어쓰기', '템플릿에 없는 파일은 3단계 확인 뒤 삭제합니다.'),
-    ('rd-workflow/claude_skills/', '덮어쓰기', 'extension 으로 설치된 스킬(예: verify, design-review)은 삭제 후보에서 제외하고 보존합니다. 그 스킬의 최신본은 8단계가 다시 설치합니다.'),
-    ('rd-workflow/extensions/', '덮어쓰기', '템플릿에 없는 파일은 삭제 후보입니다.'),
+    ('rd-workflow/docs/', '덮어쓰기', '템플릿에 없는 파일은 이전 배포 목록(`rd-workflow/TEMPLATE_FILES`)에 있을 때만 3단계 확인 뒤 삭제합니다. 목록에 없으면 프로젝트 소유로 보존하고, 목록이 없으면 판단 필요(`ask`)입니다.'),
+    ('rd-workflow/claude_skills/', '덮어쓰기', 'extension 으로 설치된 스킬(예: verify, design-review)은 삭제 후보에서 제외하고 보존합니다. 그 스킬의 최신본은 8단계가 다시 설치합니다. 그 밖에 템플릿에 없는 파일은 이전 배포 목록(`rd-workflow/TEMPLATE_FILES`)에 있을 때만 삭제 후보입니다.'),
+    ('rd-workflow/extensions/', '덮어쓰기', '템플릿에 없는 파일은 이전 배포 목록(`rd-workflow/TEMPLATE_FILES`)에 있을 때만 삭제 후보입니다.'),
     ('rd-workflow/config/extensions.json.example', '덮어쓰기', '없음.'),
     ('rd-workflow/config/loop-guard.json.example', '덮어쓰기', '없음.'),
     ('rd-workflow/config/model-strategy.json.example', '덮어쓰기', '없음.'),
@@ -38,7 +38,8 @@ POLICY: list[tuple[str, str, str]] = [
     ('rd-workflow/CHANGELOG.md', '덮어쓰기', '없음.'),
     ('rd-workflow/MIGRATIONS.md', '덮어쓰기', '없음.'),
     ('rd-workflow/VERSION', '덮어쓰기', '없음.'),
-    ('.claude/rules/rd-workflow/', '덮어쓰기', '템플릿에 없는 파일은 삭제 후보입니다. 이 폴더 밖의 `.claude/rules/` 파일은 프로젝트 소유이며 보존합니다.'),
+    ('rd-workflow/TEMPLATE_FILES', '덮어쓰기', '배포 파일 목록입니다. apply 가 VERSION 직전에, 이번에 적용하지 않은 경로를 빼고 지우지 않은 삭제 후보를 더해 씁니다.'),
+    ('.claude/rules/rd-workflow/', '덮어쓰기', '템플릿에 없는 파일은 이전 배포 목록(`rd-workflow/TEMPLATE_FILES`)에 있을 때만 삭제 후보입니다. 이 폴더 밖의 `.claude/rules/` 파일은 프로젝트 소유이며 보존합니다.'),
     ('.claude/settings.json', '부재 항목 머지', '템플릿 유래인데 가리키는 스크립트가 없어진 hook 등록은 제거됩니다(M005). 옛 표기 command 는 새 표기로 바뀌고 같은 group 안의 중복 등록은 접힙니다(M008). 템플릿 `permissions.allow` 의 부재 규칙은 추가됩니다(M015). 기존 permissions 와 프로젝트 고유 hook 은 보존됩니다.'),
     ('.claudeignore', '부재 시 생성', '경로가 있으면 건드리지 않습니다(보존 목록의 「… 등」에 속한다는 해석).'),
     ('.gitignore', '부재 항목 머지', '부재한 라인만 파일 끝에 추가합니다. 기존 라인은 바꾸지 않습니다. 이미 추적 중인 파일은 건드리지 않습니다. 새 ignore 패턴에 걸리는 기존 추적 파일의 추적 해제는 해당 마이그레이션의 안내가 처리합니다(예: M014).'),
@@ -105,6 +106,11 @@ A3_LEGACY_BASELINE = {
         "## Branch / Worktree\nmain\n\n## Output Files\n-\n\n## Next Step\n-\n\n## Notes\n-\n"
     ),
 }
+
+TEMPLATE_FILES = "rd-workflow/TEMPLATE_FILES"
+TEMPLATE_FILES_HEAD = "# rd-workflow template files v1"
+NOTE_UNDEPLOYED = "템플릿이 배포하지 않은 파일(프로젝트 소유)"
+NOTE_NO_LIST = "배포 목록 없음 — 템플릿 파일인지 알 수 없음"
 
 PLAN_NAME = "rd-tpl-plan.tsv"
 PLAN_HEAD = "# rd-tpl-plan v1"
@@ -248,6 +254,22 @@ def _read_text(path: str) -> Optional[str]:
         return None
 
 
+def parse_template_files(text: str) -> list:
+    """배포 파일 목록 본문의 경로 줄. `#` 로 시작하는 줄과 빈 줄은 뺀다."""
+    return [l for l in text.split("\n") if l and not l.startswith("#")]
+
+
+def deployed_paths(root: str) -> Optional[set]:
+    """root 의 배포 파일 목록 경로 집합. 일반 파일(symlink 아님)이 아니거나 읽지 못하면 None."""
+    path = os.path.join(root, TEMPLATE_FILES)
+    if os.path.islink(path) or not os.path.isfile(path):
+        return None
+    text = _read_text(path)
+    if text is None:
+        return None
+    return set(parse_template_files(text))
+
+
 # ---------------------------------------------------------------- 수집·분류
 
 def _walk_files(root: str, prune_git: bool) -> list:
@@ -331,7 +353,8 @@ def _a3_bundle(clone: str, project: str) -> tuple:
     return False, ""
 
 
-def _classify_path(path: str, clone: str, project: str, ext_names: set, bundle: tuple) -> Entry:
+def _classify_path(path: str, clone: str, project: str, ext_names: set, bundle: tuple,
+                   deployed: Optional[set]) -> Entry:
     pol = policy_of(path)
     policy = pol[1] if pol else ""
     pfp = fingerprint(os.path.join(project, path))
@@ -367,6 +390,11 @@ def _classify_path(path: str, clone: str, project: str, ext_names: set, bundle: 
             return entry("keep", "extension 스킬")
         if _kind(pfp) == "link":
             return entry("ask", "symlink — 판단 필요")
+        # 템플릿이 배포한 적 있는 파일만 삭제 후보다. 판단 근거는 프로젝트에 깔린 이전 배포 목록이다.
+        if deployed is None:
+            return entry("ask", NOTE_NO_LIST)
+        if path not in deployed:
+            return entry("keep", NOTE_UNDEPLOYED)
         return entry("delete", "템플릿에 없음")
     if policy == MERGE:
         return entry("keep", "마이그레이션이 처리" if p_has else "M003 이 만듦")
@@ -405,7 +433,8 @@ def classify(clone: str, project: str) -> list:
     """모집단 전체(same 포함)를 경로순 Entry 목록으로 돌려준다."""
     ext_names = _extension_names(clone, project)
     bundle = _a3_bundle(clone, project)
-    return [_classify_path(p, clone, project, ext_names, bundle) for p in _population(clone, project)]
+    deployed = deployed_paths(project)
+    return [_classify_path(p, clone, project, ext_names, bundle, deployed) for p in _population(clone, project)]
 
 
 # ---------------------------------------------------------------- 계획 파일

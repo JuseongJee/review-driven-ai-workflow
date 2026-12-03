@@ -99,7 +99,7 @@ CLASSIFY_SH = 'source "$1" || exit 3; shift; while [ $# -gt 0 ]; do ms_classify 
 
 
 def classify(pairs):
-    """[(kind, 값)] → 같은 순서의 분류 목록(alias·pinned·default·step·relative·invalid). 판정 불가면 rc 2."""
+    """[(kind, 값)] → 같은 순서의 분류 목록(alias·pinned·default·step·invalid). 판정 불가면 rc 2."""
     if not pairs:
         return []
     args = [a for kv in pairs for a in kv]

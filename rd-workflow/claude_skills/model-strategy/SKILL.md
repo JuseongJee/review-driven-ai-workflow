@@ -46,43 +46,33 @@ description: Configure model strategy per workflow stage — show stage recommen
 
 | 칸 | 허용값 | 비어 있을 때(칸 없음·`null`) |
 |----|--------|------------------------------|
-| `subagent.claude.model` | `opus`, `sonnet`, `haiku`, `fable` (Agent 도구 별칭), `default`(모델을 넘기지 않음), `null`(칸 비우기) | 옛 키 `model-strategy.json` 의 `subagent`, 그것도 없으면 `sonnet` |
+| `subagent.claude.model` | `opus`, `sonnet`, `haiku`, `fable` (Agent 도구 별칭), `default`(모델을 넘기지 않음), `null`(칸 비우기) | `sonnet` |
 | `subagent.claude.effort` | `low`, `medium`, `high`, `xhigh`, `max`, `default`(넘기지 않음), `null`(칸 비우기) | effort 를 넘기지 않음 |
 
-고정 모델 이름(`claude-…`·`fable-…`)은 Agent 도구가 받지 않아 경고 뒤 `sonnet` 으로 대체된다. `models.json` 을 해석할 수 없으면 경고 뒤 `sonnet` 이고 옛 키로 내려가지 않는다.
+고정 모델 이름(`claude-…`·`fable-…`)은 Agent 도구가 받지 않아 경고 뒤 `sonnet` 으로 대체된다. `models.json` 이나 `subagent` 절을 읽을 수 없으면(손상·비객체·jq 없음) 경고 뒤 `sonnet` 이고 effort 는 넘기지 않는다.
 
 적용값과 출처는 아래 명령으로 확인한다. 출력은 `model=`, `effort=`, `설정 파일:`, 표시 줄 네 줄이고 경고는 stderr 로 나온다.
 
 ```bash
-bash rd-workflow/scripts/model_select.sh subagent
+bash rd-workflow/scripts/model_select.sh show subagent
 ```
 
 ### 옛 키 — `model-strategy.json`
 
-`rd-workflow/config/model-strategy.json` 의 `subagent`·`session_model` 은 옛 키다. 읽기만 하고, 쓰면 `models.json` 으로 옮기라고 안내한다. 이 위저드는 이 파일을 만들거나 고치지 않는다. 파일에 이미 있는 값은 그대로 둔다.
+`rd-workflow/config/model-strategy.json` 의 `subagent`·`session_model` 은 옛 키다. 읽지 않는다. 값이 남아 있으면 subagent·세션 기동을 해석할 때 「`models.json` 의 `subagent.claude.model`·`session.claude.model` 으로 옮기십시오」 경고를 낸다. 이 위저드는 이 파일을 만들거나 고치지 않는다. 사용자가 옮기기를 원하면 그 값을 `models.json` 의 새 칸에 쓰고, 옛 파일의 키는 사용자에게 지울지 묻는다.
 
-### `session_model` — 세션 기동 전용 (옛 키)
+### 작업 세션 칸 — `session.claude.*`
 
-`subagent` 와 소비 경로가 다르다. 아래 표로 구분한다.
-
-| 키 | 소비 스크립트 | 적용 방식 | 파일 없음/키 없음 | 허용 범위 밖 |
-|----|--------------|-----------|-------------------|-------------|
-| `subagent` (옛 키, 읽기만) | `model_select.sh subagent` | `models.json` 의 `subagent.claude.model` 이 비었을 때만 읽어 Agent 도구 `model` 인자로 dispatch | 기본값 `sonnet` | 경고 후 `sonnet` |
-| `session_model` (옛 키, 읽기만, `models.json` 으로 옮김 안내) | `rd-workflow/scripts/lifecycle/session_launch.sh` | `claude` CLI `--model` 플래그(자동·수동 기동 모두) | 현재 세션 모델 상속, 실패 시 미지정(CLI 기본값) | 경고 후 미지정 |
-
-새 자리는 `rd-workflow/config/models.json` 의 `session.claude.model` 과 `session.claude.effort` 입니다. 옛 키는 읽기만 하고, 쓰면 promote 가 `models.json` 으로 옮기라고 안내합니다.
-
-세션 기동의 우선순위는 칸마다 아래와 같습니다. 높은 것부터입니다.
+promote 가 띄우는 작업 세션의 모델·effort 는 `models.json` 의 `session.claude.model`·`session.claude.effort` 에서 온다(`rd-workflow/scripts/lifecycle/session_launch.sh`). 이 위저드는 이 칸을 묻지 않는다. 칸마다 높은 것부터 아래 순서입니다.
 
 | 순서 | 모델 | effort |
 | --- | --- | --- |
-| 1 | `RD_SESSION_MODEL` | `RD_SESSION_EFFORT` |
+| 1 | `RD_SESSION_MODEL` (`/fr do` 가 줄기마다 넘김) | `RD_SESSION_EFFORT` |
 | 2 | `models.json` `session.claude.model` | `models.json` `session.claude.effort` |
-| 3 | 이 파일의 `session_model` (옛 키) | 없음 |
-| 4 | 현재 세션 상속 | 현재 세션 상속 |
-| 5 | 미지정 | 미지정 |
+| 3 | 현재 세션 상속 | 현재 세션 상속 |
+| 4 | 미지정 | 미지정 |
 
-`default` 는 그 칸에서 값을 넘기지 않습니다. 상속도 하지 않습니다. **이 위저드는 `session_model` 을 만들거나 지우지 않는다.**
+`default` 는 그 칸에서 값을 넘기지 않습니다. 상속도 하지 않습니다. 잘못된 값이나 읽지 못한 파일 칸도 상속하지 않고 미지정입니다. 지금 값은 `bash rd-workflow/scripts/model_select.sh show session` 으로 봅니다.
 
 #### 상속은 무엇을 읽는가 (2026-09-21)
 
@@ -112,7 +102,7 @@ effort 상속도 같은 transcript 를 읽습니다. `type` 이 `assistant` 인 
 
 ### 1. 현재 설정 표시
 
-`bash rd-workflow/scripts/model_select.sh subagent` 를 실행하고 출력(stderr 경고 포함)을 그대로 보인다.
+`bash rd-workflow/scripts/model_select.sh show subagent` 를 실행하고 출력(stderr 경고 포함)을 그대로 보인다.
 
 ### 2. 추천 프리셋 제시
 
@@ -153,22 +143,19 @@ AskUserQuestion 질문 하나로 묻는다. 이 도구는 질문마다 선택지
 
 ### 5. 설정 저장
 
-임시 저장 목록 파일(`mktemp`)에 두 줄을 쓰고 `apply` 로 `models.json` 에 저장한다. effort 「비움」 은 값 자리에 `null` 을 쓴다.
+`bash rd-workflow/scripts/model_select.sh show subagent` 의 `설정 파일:` 줄이 가리키는 파일의 `subagent.claude.model`·`subagent.claude.effort` 두 칸을 직접 고친다. effort 「비움」 은 `null` 로 쓴다. 파일이 있으면 Edit 도구로 두 칸만 고치고 다른 칸과 형식(들여쓰기)은 그대로 둔다. 파일이 없으면 Write 도구로 아래 내용을 만든다(`<모델>` 은 고른 별칭, `<effort>` 는 `"high"` 처럼 따옴표 친 값 또는 `null`).
 
-```
-models subagent.claude.model <값>
-models subagent.claude.effort <값|null>
-```
-
-```bash
-bash rd-workflow/scripts/model_select.sh apply <목록 파일>
+```json
+{
+  "version": 1,
+  "subagent": { "claude": { "model": "<모델>", "effort": <effort> } }
+}
 ```
 
-두 칸은 한 칸씩 저장되므로 일부만 저장될 수 있다. 종료 코드로 갈린다.
+고친 뒤 `bash rd-workflow/scripts/model_select.sh show subagent` 를 다시 실행한다.
 
-- **exit 0**: 목록 파일을 지우고 `model_select.sh subagent` 를 다시 실행해 적용값을 보인 뒤 6단계로 간다.
-- **exit 1 이고 stdout 에 `다시 실행:` 줄이 있음**(일부만 저장된 경우 포함): 성공 표시를 내지 않는다. `반영됨:`·`실패:`·`미적용:` 은 결과에 따라 일부만 나온다(첫 칸이 실패하면 `반영됨:` 이 없고, 둘째 칸이 실패하면 `미적용:` 이 없다). stdout 에 실제로 나온 줄과 stderr 를 그대로 보이고, `model_select.sh subagent` 를 다시 실행해 지금 적용값과 `설정 파일:` 경로를 보인다. 원인을 고친 뒤 `다시 실행:` 명령을 실행하거나 `설정 파일:` 경로의 `subagent.claude.<칸>` 을 직접 편집하라고 알린다. 목록 파일은 지우지 않는다.
-- **exit 1 이고 `다시 실행:` 줄이 없음**(jq 없음 `⚠️  jq 가 없어 실행할 수 없습니다 (brew install jq).` 등): 성공 표시를 내지 않는다. stderr 를 그대로 보이고, `model_select.sh subagent` 를 다시 실행해 지금 적용값과 `설정 파일:` 경로를 보인다. 목록 파일 경로를 알리고, jq 설치(`brew install jq`) 뒤 실행할 `RD_MODELS_CONFIG=<설정 파일 경로> bash rd-workflow/scripts/model_select.sh apply <목록 파일 경로>` 전문 또는 위저드 재실행을 안내한다. 두 경로는 각각 셸 인용(`printf '%q'` 결과)으로 넣는다. 기존 `apply` 의 `다시 실행:` 줄과 같은 방식이고, 공백이 든 경로도 복사해 그대로 실행된다(예: `RD_MODELS_CONFIG=/tmp/sa\ other/m.json`). jq 를 설치하지 않으려면 `설정 파일:` 경로의 `subagent.claude.model`·`subagent.claude.effort` 에 넣을 값을 보이고 직접 편집하라고 알린다.
+- 표시 줄의 두 칸이 고른 값이고 stderr 경고가 없거나 옛 키 경고(「`model-strategy.json` 의 `subagent` 는 읽지 않습니다」)뿐이면 6단계로 간다. 옛 키 경고가 있으면 6단계 요약에 그 경고를 함께 보이고, 옛 키는 읽지 않으므로 지워도 동작이 같다고 알린 뒤 지울지 묻는다.
+- 그 밖의 경고가 있으면(잘못된 값·파일 손상 등) 성공 표시를 내지 않는다. 경고를 그대로 보이고 파일을 고친 뒤 다시 확인한다.
 
 ### 6. 요약 출력
 
@@ -180,5 +167,5 @@ bash rd-workflow/scripts/model_select.sh apply <목록 파일>
 
 ## 오류 처리
 
-- 저장 실패(`apply` exit 1) → 위 5단계대로 처리한다. 성공 표시를 내지 않는다.
-- 허용되지 않은 값 → `apply` 가 그 칸을 거부하고 `실패:` 줄을 낸다. 위 5단계의 두 번째 경우로 처리한다.
+- 저장 뒤 `show subagent` 가 잘못된 값·파일 손상 경고를 내면 → 위 5단계대로 처리한다. 성공 표시를 내지 않는다. 옛 키 경고만 있으면 5단계대로 6단계 요약에 그 경고를 함께 보인다.
+- jq 가 없으면 `show subagent` 가 jq 경고와 기본값(`sonnet`)을 낸다. jq 설치(`brew install jq`)를 안내하고, 파일은 Edit 도구로 고친다.

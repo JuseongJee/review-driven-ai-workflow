@@ -340,6 +340,8 @@ fi
 # F1·F4 (final diff review): 저장된 unknown 도 해소할 수 있어야 하고, 살아 있다고
 # 확인되면 **그 자리에서 인계를 전달**해야 한다. 이전에는 launching 이 아니면 probe 도
 # 하지 않고 거절해, 신뢰 승인을 마친 사용자가 archive·rollback 차단을 풀 길이 없었다.
+# 인계를 보내는 것은 기동 때 보내지 않았음이 기록된 행(launch-handoff=unsent — 신뢰 승인 대기)뿐이다.
+# 그 밖의 행은 확인만 한다(test_session_launch.sh T10b).
 # ---------------------------------------------------------------------------
 STUB_ALIVE="$TMP/.stub-alive"; mkdir -p "$STUB_ALIVE"
 cat > "$STUB_ALIVE/herdr" <<EOS
@@ -353,7 +355,7 @@ EOS
 chmod +x "$STUB_ALIVE/herdr"
 : > "$STUB_ALIVE/calls.log"
 
-tasks_index_upsert alpha launch=unknown worktree-path="$REPO/.worktrees/alpha" checkout=yes
+tasks_index_upsert alpha launch=unknown launch-handoff=unsent worktree-path="$REPO/.worktrees/alpha" checkout=yes
 if out="$( cd "$REPO" && PATH="$STUB_ALIVE:$PATH" bash rd-workflow/scripts/rd task resolve-launch alpha 2>&1 )"; then
   [[ "$(tasks_index_get alpha launch)" == "ok" ]] \
     && pass "저장된 unknown 도 생존 확인으로 ok 확정된다 (마감 차단 해소, F1)" || fail "F1 unknown 해소: $(tasks_index_get alpha launch)"

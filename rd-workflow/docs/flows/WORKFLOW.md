@@ -90,11 +90,10 @@
 | plan | `rd-workflow-workspace/plans/YYYY-MM-DD-HHMM-<slug>-plan.md` |
 | raw-capture | `rd-workflow-workspace/raw-captures/YYYY-MM-DD-{request,spec,plan}-<slug>.md` |
 | spec/plan review 세션 | `rd-workflow-workspace/handoffs/review_pipeline/YYYYMMDD_HHMMSS_HHMM-<slug>-spec-plan-review/` — 다른 작업의 fr 브랜치에서 만든 세션은 시각 뒤에 그 브랜치의 작업 slug 가 붙습니다(`YYYYMMDD_HHMMSS_<그 작업 slug>_HHMM-<slug>-spec-plan-review/`) |
-| REQUEST review 세션 | `rd-workflow-workspace/handoffs/review_pipeline/YYYYMMDD_HHMMSS_request-review/` — 이름에 slug 가 없으므로 그 세션 `SESSION.md` 의 `## Branch Context` 가 `short-title: <slug>`(정확히 일치)와 `fr-branch: null` 을 모두 담을 때만 |
 
-REQUEST review 세션의 `short-title` 은 세션을 만들 때의 `CURRENT_TASK.md` `## Short Title` 입니다. 기본 체크아웃에서 `/planning-design-intake` 등으로 short-title 을 먼저 기록한 뒤 연 세션만 이관됩니다. `unknown`(short-title 부재 표식이라 `--short-title unknown` 으로 promote 해도 귀속하지 않습니다)·다른 slug·fr 브랜치에서 만든 세션은 그대로 둡니다. 대상에는 `turns/` 를 만들어 바로 첫 턴을 이어 쓸 수 있게 합니다. 세션의 git 대상 파일이 모두 정리되면, git 이 무시하는 리뷰 런타임 기록(`.codex_output.log`·`.review_wait_status` 등)은 커밋하지 않고 대상 세션 폴더로 옮긴 뒤 원본 세션 폴더를 지웁니다. 옮긴 파일은 `원본 정리: 로컬 파일 이동(git 제외, 커밋 안 함)` 줄로 보입니다. 대상에 같은 경로가 이미 있으면 덮어쓰지 않고 원본에 남긴 채 그 사실을 출력합니다.
+리뷰 세션의 대상에는 `turns/` 를 만들어 바로 첫 턴을 이어 쓸 수 있게 합니다. 세션의 git 대상 파일이 모두 정리되면, git 이 무시하는 리뷰 런타임 기록(`.codex_output.log`·`.review_wait_status` 등)은 커밋하지 않고 대상 세션 폴더로 옮긴 뒤 원본 세션 폴더를 지웁니다. 옮긴 파일은 `원본 정리: 로컬 파일 이동(git 제외, 커밋 안 함)` 줄로 보입니다. 대상에 같은 경로가 이미 있으면 덮어쓰지 않고 원본에 남긴 채 그 사실을 출력합니다.
 
-리뷰 세션(REQUEST review·spec/plan review)은 폴더 하나를 한 단위로 옮깁니다. 세션 안에 건너뛰는 파일이 하나라도 있으면(예: staged 파일) 그 세션의 나머지 파일도 건너뛰어 원본에 통째로 남기고 사유를 출력합니다. 원인을 해소한 뒤 같은 promote 명령을 다시 실행하면 세션 전체가 옮겨집니다. 리뷰 턴이 실행 중인 세션(Status `awaiting-reviewer` 또는 상태 잠금 `.state.lock` 있음)도 같은 방식으로 통째로 남깁니다. 턴이 끝난 뒤 다시 실행합니다. 원본을 정리할 때는 세션의 `SESSION.md` 를 맨 뒤에 지웁니다. 정리가 도중에 끊겨도 같은 명령을 다시 실행하면 남은 정리를 이어받습니다.
+spec/plan review 세션은 폴더 하나를 한 단위로 옮깁니다. 세션 안에 건너뛰는 파일이 하나라도 있으면(예: staged 파일) 그 세션의 나머지 파일도 건너뛰어 원본에 통째로 남기고 사유를 출력합니다. 원인을 해소한 뒤 같은 promote 명령을 다시 실행하면 세션 전체가 옮겨집니다. 리뷰 턴이 실행 중인 세션(Status `awaiting-reviewer` 또는 상태 잠금 `.state.lock` 있음)도 같은 방식으로 통째로 남깁니다. 턴이 끝난 뒤 다시 실행합니다. 원본을 정리할 때는 세션의 `SESSION.md` 를 맨 뒤에 지웁니다. 정리가 도중에 끊겨도 같은 명령을 다시 실행하면 남은 정리를 이어받습니다.
 
 **P 쪽에서 허용하는 Git 상태**는 untracked 파일과, `REQUEST.md` 한정으로 「working tree 만 수정, index 는 HEAD 와 같음」입니다. 이미 커밋된 파일은 후보가 아닙니다. tracked 수정 spec·plan, staged `REQUEST.md`, 다른 작업의 REQUEST 는 이관하지 않고 원본을 그대로 둔 채 경고합니다. 대상 worktree(T) 쪽에서도 쓸 경로의 index 가 HEAD 와 같을 때만 씁니다. T 에 사용자가 staged 한 내용이 있으면 건너뜁니다. T 의 해당 경로가 디렉터리나 링크처럼 일반 파일이 아니면 부재로 보지 않고 건너뜁니다(안의 사용자 파일을 커밋하지 않기 위함).
 
@@ -132,19 +131,20 @@ Orca 에서 띄운 작업 세션은 Orca 사이드바의 `fr/<slug>` 아래 에�
 | --- | --- | --- |
 | 1 | `RD_SESSION_MODEL` 환경 변수 | `RD_SESSION_EFFORT` 환경 변수 |
 | 2 | `models.json` 의 `session.claude.model` | `models.json` 의 `session.claude.effort` |
-| 3 | `model-strategy.json` 의 `session_model` (옛 키, 읽기만 함) | 없음 |
-| 4 | 현재 세션 상속 | 현재 세션 상속 |
-| 5 | 미지정(CLI 기본값) | 미지정(CLI 기본값) |
+| 3 | 현재 세션 상속 | 현재 세션 상속 |
+| 4 | 미지정(CLI 기본값) | 미지정(CLI 기본값) |
 
-`default` 는 그 칸에서 값을 넘기지 않는다는 뜻입니다. 아래 순서로 내려가지 않고 상속도 하지 않습니다. 옛 키를 쓰면 promote 가 `models.json` 으로 옮기라고 안내합니다.
+`default` 는 그 칸에서 값을 넘기지 않는다는 뜻입니다. 아래 순서로 내려가지 않고 상속도 하지 않습니다. 잘못된 값이나 읽지 못한 파일 칸도 상속하지 않고 미지정입니다. 옛 키 `model-strategy.json` 의 `session_model` 은 읽지 않고, 남아 있으면 promote 가 `models.json` 으로 옮기라고 경고합니다.
 
 상속은 `CLAUDE_CODE_SESSION_ID` 로 찾은 transcript 를 읽습니다. 모델은 **실제로 응답한 모델**이라 세션 도중 `/model` 로 바꾼 것도 따라옵니다. effort 는 응답 기록의 최상위 `effort` 값입니다. 상속에 실패하면(식별자·transcript 없음 등) 그 칸은 조용히 미지정으로 떨어져 CLI 기본값으로 뜹니다.
 
-설정 파일 위치는 호출한 체크아웃 기준입니다. `models.json` 은 `RD_MODELS_CONFIG` 가 있으면 그 경로를 씁니다. 상대 경로는 호출 체크아웃 루트 기준입니다. 없으면 호출 체크아웃의 `rd-workflow/config/models.json` 을 씁니다. 옛 키 파일 `model-strategy.json` 은 늘 호출 체크아웃에서 읽습니다. 수동 기동 안내 명령은 안내를 만드는 시점의 설정으로 다시 계산합니다.
+설정 파일 위치는 호출한 체크아웃 기준입니다. `models.json` 은 `RD_MODELS_CONFIG` 가 있으면 그 경로를 씁니다. 상대 경로는 호출 체크아웃 루트 기준입니다. 없으면 호출 체크아웃의 `rd-workflow/config/models.json` 을 씁니다. 수동 기동 안내 명령은 안내를 만드는 시점의 설정으로 다시 계산합니다.
 
-어느 값이 쓰였는지는 promote 출력의 `promote: 다음 기동에 사용할 모델 — <모델> (출처: <출처>) · effort — <effort> (출처: <출처>)` 한 줄로 확인합니다. Claude CLI 가 `--effort` 를 받지 않으면 경고를 내고 effort 없이 기동하며, 이 줄에 `effort — CLI 기본값 (CLI 미지원으로 뺌, <요청 출처>)` 로 표시합니다.
+어느 값이 쓰였는지는 promote 출력의 `promote: 다음 기동에 사용할 모델 — <모델> (출처: <출처>) · effort — <effort> (출처: <출처>)` 한 줄로 확인합니다.
 
 기동 직후 세션이 신뢰 확인 같은 다이얼로그를 띄워 `blocked` 로 들어가는 경우가 있습니다 — worktree 는 늘 처음 여는 경로라 드문 일이 아닙니다. 이때 결과는 `unknown` 이고 **tab 은 닫지 않습니다.** 승인은 사람이 합니다. 다만 **승인만으로 작업이 이어지지는 않습니다** — 인계 문구는 승인 뒤에야 전달할 수 있으므로, 그 세션은 승인 직후 지시를 기다리는 상태입니다. 승인한 뒤 `bash rd-workflow/scripts/rd task resolve-launch <slug>` 를 실행하면 세션 생존을 확인해 `launch=ok` 로 확정하고 **그 자리에서 인계 문구를 전달**합니다. 전달에 실패해도 생존 확정은 유효하며, 그때는 인계 문구를 화면에 출력하므로 세션에 직접 붙여 넣으면 됩니다. 시작 요청 뒤 응답이 늦어 시간 초과된 경우(`unknown`)도 같습니다 — tab 을 닫지 않고 같은 명령으로 확인·인계합니다.
+
+**인계 제출을 확인하지 못했을 때 (터미널 herdr).** promote 는 인계 문구를 보낸 뒤 처리 시작을 확인합니다. 확인하지 못하면 문구가 Enter 없이 입력창에 남았을 수 있습니다. 이때 promote 가 세션 화면을 읽습니다. 세션이 idle 이고 입력창에 인계 문구(붙여넣기 표시 `[Pasted text #…]` 또는 첫 줄 `작업(FR): <slug>`)가 남아 있으면 Enter 만 한 번 보냅니다. 문구는 다시 보내지 않습니다. 승인 창이 떠 있거나(blocked) 화면으로 판정할 수 없으면 키를 보내지 않습니다. 그래도 확인하지 못하면 결과는 `unknown` 이고, 안내대로 `bash rd-workflow/scripts/rd task resolve-launch <slug>` 를 실행합니다. 호출 세션(AI)도 이 명령으로 복구할 수 있습니다. 사유(오류 코드, 마지막 상태, 복구 결과)는 색인 행의 `launch-reason` 과 promote 출력의 `promote: 기동 사유 — …` 줄에 남고, resolve-launch 가 먼저 보여 줍니다. 인계 전달 상태는 색인 행의 `launch-handoff`(`unsent`·`uncertain`·`sent`)에 남습니다. resolve-launch 는 인계를 보내지 않았음이 기록된 경우(`unsent` — 신뢰 확인 승인 뒤 등)에만 문구를 보냅니다. 그 밖에는 남은 문구에 Enter 를 보내거나, 세션이 이미 작업 중이거나 화면 기록에 제출 흔적이 있으면 그대로 둡니다. 어느 것도 확인하지 못하면 그 탭 화면을 확인하라고 사람에게 넘깁니다.
 
 **호출 세션의 거취 (launch 상태별).** 아래 표는 `session_launch_status_hint()` 가 내는
 문구와 정확히 같다 — 코드와 문서가 어긋나면 grep 으로 바로 드러난다. **`unknown` 을
@@ -336,7 +336,7 @@ autopilot 에서는 이 분기가 모드 A(`full`)/모드 B(`standard`) 로 나�
 
 ### `아카이브 보류` — 리뷰 종결과 발행 사이
 
-`아카이브 보류` 는 canonical Status 11종 중 하나이며, 의미는 「**리뷰 종결·발행 대기**」로 **완료가 아닙니다.** 전이는 `diff review 대기 → 아카이브 보류 → 완료` 이고, 리뷰 후 변경이 필요해지면 `아카이브 보류 → 구현 중` 으로 되돌아갑니다(그러면 마커의 트리 해시가 어긋나 재리뷰·재seal 없이는 발행할 수 없습니다). 외부 검증을 기다리며 작업물을 커밋해야 할 때는 `아카이브 보류 → 검증 중` 으로 전이합니다.
+`아카이브 보류` 는 canonical Status 10종 중 하나이며, 의미는 「**리뷰 종결·발행 대기**」로 **완료가 아닙니다.** 전이는 `diff review 대기 → 아카이브 보류 → 완료` 이고, 리뷰 후 변경이 필요해지면 `아카이브 보류 → 구현 중` 으로 되돌아갑니다(그러면 마커의 트리 해시가 어긋나 재리뷰·재seal 없이는 발행할 수 없습니다). 외부 검증을 기다리며 작업물을 커밋해야 할 때는 `아카이브 보류 → 검증 중` 으로 전이합니다.
 
 **외부 검증 대기 절차**: `아카이브 보류` → `검증 중` → 작업물 커밋 → 검증 후 `검증 중` → `diff review 대기` → (보호 트리가 바뀌었으면 재seal) → `아카이브 보류` → 발행. 이미 작성돼 워킹트리에 있던 파일을 그대로 커밋하면 seal 의 보호 트리 해시는 바뀌지 않고, 보호 트리 내용을 바꾸면 재seal 이 필요합니다. `archive.sh` 는 발행 대상 커밋(fr tip, no-fr 은 HEAD)의 task-state Status 가 `아카이브 보류` 가 아니면 merge·push 전에 거부하므로 `검증 중` 같은 대기 상태에서는 발행되지 않습니다. 사람이 이 검사만 건너뛰려면 `--allow-status-mismatch "<사유>"` 를 주며 사유는 `review-skip-audit.log` 에 기록됩니다. 이 플래그는 `--force-skip-review-check` 와 독립이라 서로를 우회하지 않습니다. no-fr 은 metadata cleanup 뒤 push 가 실패하면 HEAD 의 Status 가 `대기 중` 이 되어, 재실행에 두 플래그가 모두 필요합니다(거부 안내가 이 경우를 알려 줍니다). 발행 시 락을 `rd task list` 의 지연 정리가 잡고 있으면 `archive.sh` 는 상한(`RD_ARCHIVE_LOCK_WAIT_MAX`, 기본 60초) 안에서 기다리고, 정리는 발행 대기 표지를 보면 남은 행을 양보합니다. 리뷰 세션 종결 뒤 커밋 게이트는 Status `구현 중`·`검증 중` 의 커밋을 허용하고 그 밖의 Status 는 종전대로 막습니다.
 
@@ -502,7 +502,7 @@ rd 를 팀 저장소에 직접 설치한 팀은 기본 브랜치를 보호하거
 
 ### `구현 대기` — spec/plan review 종결과 구현 착수 사이
 
-`구현 대기` 는 canonical Status 11종 중 하나이며, 의미는 「**spec/plan review 종결·구현 착수 대기**」입니다. 전이는 `spec/plan review 대기 → 구현 대기 → 구현 중` 이고, 리뷰 후 변경이 필요해지면 `구현 대기 → spec/plan 작성 중` 으로 되돌아갑니다. spec/plan review 세션의 최신 Reviewer 턴이 `이의 없음` 을 명시해 종결되면 orchestrator 가 그 자리에서 `구현 대기` 로 전이하고, 구현을 실제로 시작하면 `구현 중` 으로 전이합니다(`아카이브 보류` 와 같은 패턴 — 위 절 참조, 다만 `구현 대기` 자체는 별도 발행 절차를 갖지 않는 단순 중간 상태입니다).
+`구현 대기` 는 canonical Status 10종 중 하나이며, 의미는 「**spec/plan review 종결·구현 착수 대기**」입니다. 전이는 `spec/plan review 대기 → 구현 대기 → 구현 중` 이고, 리뷰 후 변경이 필요해지면 `구현 대기 → spec/plan 작성 중` 으로 되돌아갑니다. spec/plan review 세션의 최신 Reviewer 턴이 `이의 없음` 을 명시해 종결되면 orchestrator 가 그 자리에서 `구현 대기` 로 전이하고, 구현을 실제로 시작하면 `구현 중` 으로 전이합니다(`아카이브 보류` 와 같은 패턴 — 위 절 참조, 다만 `구현 대기` 자체는 별도 발행 절차를 갖지 않는 단순 중간 상태입니다).
 
 ## Raw Capture
 
