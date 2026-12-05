@@ -32,6 +32,75 @@ _ht="$(session_handoff_text a /r /w /w/h.md)"
 [[ "$_ht" == *"확정 결정: /w/h.md — 먼저 읽고 시작하십시오."* && "${_ht##*$'\n'}" == "이 작업을 이어서 진행해 주십시오." ]] \
   && pass "4인자는 경로 줄을 더한다" || fail "4인자는 경로 줄을 더한다: $_ht"
 
+# 3-2) 작업 개요 — 인계 파일 제목·Source FR 요약(여러 건은 FR 마다 한 줄)·FR 이 없을 때 REQUEST 목표가
+#      `작업(FR):` 줄 앞에 실리고, 그 줄은 그대로 남아 입력창 잔존·제출 흔적 판정이 문구를 찾는다
+_ow="$TMP/ov"; mkdir -p "$_ow/rd-workflow-workspace/.lifecycle" "$_ow/rd-workflow-workspace/backlog/items"
+_oi="rd-workflow-workspace/backlog/items"
+printf '# x\n- status: validated\n- summary: 요약 하나입니다\n' > "$_ow/$_oi/a.md"
+printf '# y\n- summary:  요약 둘 (괄호)\n' > "$_ow/$_oi/b.md"
+printf '# 인계 — 줄기 `s1` (제목 (부제) 입니다)\n\n본문\n' > "$_ow/h.md"
+printf 'schema=1\nsource-fr=%s/a.md\n' "$_oi" > "$_ow/rd-workflow-workspace/.lifecycle/task-state"
+_ot="$(session_handoff_text s1 /r "$_ow" "$_ow/h.md")"
+[[ "$_ot" == "작업: 제목 (부제) 입니다"$'\n'"개요: 요약 하나입니다"$'\n'"작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — 인계 파일 제목과 FR 요약이 작업(FR) 줄 앞에 온다" || fail "개요 — 제목·요약: $_ot"
+printf 'schema=1\nsource-fr=%s/a.md|%s/b.md\n' "$_oi" "$_oi" > "$_ow/rd-workflow-workspace/.lifecycle/task-state"
+_ot="$(session_handoff_text s1 /r "$_ow")"
+[[ "$_ot" == "개요:"$'\n'"- 요약 하나입니다"$'\n'"- 요약 둘 (괄호)"$'\n'"작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — FR 여러 건은 FR 마다 한 줄" || fail "개요 — 여러 FR: $_ot"
+printf '# Change Request\n\n## User Goal\n<!-- 설명 -->\n- 목표 첫 줄\n  둘째 줄\n\n## Change Description\n- 다른 절\n' > "$_ow/REQUEST.md"
+# 상세를 일부 못 읽어도 형식은 지정된 FR 수로 정하고, FR 이 지정됐으면 REQUEST 목표로 바꿔 싣지 않는다
+printf 'schema=1\nsource-fr=%s/a.md|%s/gone.md\n' "$_oi" "$_oi" > "$_ow/rd-workflow-workspace/.lifecycle/task-state"
+_ot="$(session_handoff_text s1 /r "$_ow")"
+[[ "$_ot" == "개요:"$'\n'"- 요약 하나입니다"$'\n'"작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — 여러 FR 중 일부만 읽어도 목록 형식" || fail "개요 — 일부 FR: $_ot"
+printf 'schema=1\nsource-fr=%s/gone.md\n' "$_oi" > "$_ow/rd-workflow-workspace/.lifecycle/task-state"
+[[ "$(session_handoff_text s1 /r "$_ow")" == "작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — FR 상세를 못 읽으면 REQUEST 목표를 싣지 않는다" || fail "개요 — 못 읽은 FR: $(session_handoff_text s1 /r "$_ow")"
+# Source FR 경로 계약 밖(상위 경로·링크)의 파일은 읽지 않는다
+printf '# s\n- summary: 비밀\n' > "$TMP/ov-secret.md"; ln -s "$TMP/ov-secret.md" "$_ow/$_oi/link.md"
+printf 'schema=1\nsource-fr=%s/../../../../ov-secret.md|%s/link.md\n' "$_oi" "$_oi" > "$_ow/rd-workflow-workspace/.lifecycle/task-state"
+[[ "$(session_handoff_text s1 /r "$_ow")" == "작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — items 밖 경로와 링크는 읽지 않는다" || fail "개요 — 경로 계약: $(session_handoff_text s1 /r "$_ow")"
+# items 폴더가 상위 링크로 worktree 밖을 가리켜도 읽지 않는다
+_ox="$TMP/ov-ext"; mkdir -p "$_ox/rd-workflow-workspace/.lifecycle" "$_ox/rd-workflow-workspace/backlog" "$TMP/ov-outside"
+printf '# o\n- summary: 바깥\n' > "$TMP/ov-outside/a.md"; ln -s "$TMP/ov-outside" "$_ox/$_oi"
+printf 'schema=1\nsource-fr=%s/a.md\n' "$_oi" > "$_ox/rd-workflow-workspace/.lifecycle/task-state"
+[[ "$(session_handoff_text s1 /r "$_ox")" == "작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — 상위 링크로 worktree 밖을 가리키는 items 는 읽지 않는다" || fail "개요 — 상위 링크: $(session_handoff_text s1 /r "$_ox")"
+# 인계 파일이 다른 작업의 인계 파일로 가는 링크이면 그 제목을 싣지 않는다
+_oy="$TMP/ov-link"; mkdir -p "$_oy"; ln -s "$_ow/h.md" "$_oy/h.md"
+[[ "$(session_handoff_text s1 /r "$_oy" "$_oy/h.md")" == "작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — 링크된 인계 파일의 제목은 싣지 않는다" || fail "개요 — 링크된 인계 파일: $(session_handoff_text s1 /r "$_oy" "$_oy/h.md")"
+printf 'schema=1\nsource-fr=-\n' > "$_ow/rd-workflow-workspace/.lifecycle/task-state"
+_ot="$(session_handoff_text s1 /r "$_ow")"
+[[ "$_ot" == "개요: 목표 첫 줄 둘째 줄"$'\n'"작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — FR 이 없으면 REQUEST User Goal" || fail "개요 — REQUEST 목표: $_ot"
+printf '# Change Request\n\n## User Goal\n-\n\n## Change Description\n- 다른 절\n' > "$_ow/REQUEST.md"
+[[ "$(session_handoff_text s1 /r "$_ow")" == "작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — FR·목표가 모두 없으면 현행 문구" || fail "개요 — 빈 목표: $(session_handoff_text s1 /r "$_ow")"
+printf '## User Goal\n<!-- 초안 --> 결제 화면을 보여 줍니다.\n\n## X\n' > "$_ow/REQUEST.md"
+[[ "$(session_handoff_text s1 /r "$_ow")" == "개요: 결제 화면을 보여 줍니다."$'\n'* ]] \
+  && pass "개요 — 주석 뒤 같은 줄의 목표는 남긴다" || fail "개요 — 주석 뒤 목표: $(session_handoff_text s1 /r "$_ow")"
+printf '## User Goal\n- <!-- 작성용 메모 -->\n\n## X\n' > "$_ow/REQUEST.md"
+[[ "$(session_handoff_text s1 /r "$_ow")" == "작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — 주석만 있는 항목은 빈 목표" || fail "개요 — 주석만: $(session_handoff_text s1 /r "$_ow")"
+printf '## User Goal\n<!-- 이전 초안\n## 이전 목표\n-->\n- 실제 목표\n## Change Description\n- 다른 절\n' > "$_ow/REQUEST.md"
+[[ "$(session_handoff_text s1 /r "$_ow")" == "개요: 실제 목표"$'\n'* ]] \
+  && pass "개요 — 여러 줄 주석 안의 제목은 절로 보지 않는다" || fail "개요 — 주석 안 제목: $(session_handoff_text s1 /r "$_ow")"
+printf '## User Goal\n- 바깥 목표\n' > "$TMP/ov-ext-req.md"; rm -f "$_ow/REQUEST.md"; ln -s "$TMP/ov-ext-req.md" "$_ow/REQUEST.md"
+[[ "$(session_handoff_text s1 /r "$_ow")" == "작업(FR): s1"$'\n'* ]] \
+  && pass "개요 — 링크된 REQUEST 는 읽지 않는다" || fail "개요 — 링크된 REQUEST: $(session_handoff_text s1 /r "$_ow")"
+printf 'schema=1\nsource-fr=%s/a.md\n' "$_oi" > "$_ow/rd-workflow-workspace/.lifecycle/task-state"
+{ printf '이전 출력\n────────\n❯ '; session_handoff_text s1 /r "$_ow" "$_ow/h.md"; printf '\n────────\n'; } > "$TMP/ov-screen"
+_orc=0; _session_handoff_input_pending "$TMP/ov-screen" s1 || _orc=$?
+[[ "$_orc" -eq 0 ]] && pass "개요가 붙은 문구도 입력창 잔존 판정이 찾는다" || fail "개요 문구 입력창 판정 rc=$_orc"
+# 제출 뒤 화면 기록 — claude 는 첫 줄에 ❯ 를 붙이고 다음 줄을 들여 쓴다. 첫 줄이 개요여도 제출 흔적을 찾아야 한다
+mkdir -p "$TMP/ov-stub"
+session_handoff_text s1 /r "$_ow" "$_ow/h.md" | sed '1s/^/❯ /; 2,$s/^/  /' > "$TMP/ov-hist"
+printf '#!/usr/bin/env bash\n[[ "$1 $2" == "agent read" ]] && cat %q\n' "$TMP/ov-hist" > "$TMP/ov-stub/herdr"; chmod +x "$TMP/ov-stub/herdr"
+head -1 "$TMP/ov-hist" | grep -q '^❯ 작업: ' && PATH="$TMP/ov-stub:$PATH" _session_handoff_submitted_in_history s1 s1 \
+  && pass "개요가 붙은 문구도 화면 기록의 제출 흔적 판정이 찾는다" || fail "개요 문구 제출 흔적: $(cat "$TMP/ov-hist")"
+
 # 4) 상태별 문구가 호출 세션의 거취를 담는다 (AC1). unknown 은 failed/none 과 다른
 #    분기임을 명시적으로 검증한다(F1 재발 방지).
 [[ "$(session_launch_status_hint ok tab7)" == *"멈춥니다"* && "$(session_launch_status_hint ok tab7)" == *"tab7"* ]] \
@@ -1646,27 +1715,49 @@ QREPO="$TMP/qrepo"; mkdir -p "$QREPO"; git -C "$QREPO" init -q; QREPO="$(cd "$QR
 project_root="$QREPO"
 [[ "$(tasks_index_path)" == "$QREPO"/.git/rd-workflow/tasks.local ]] || { fail "색인이 임시 저장소를 가리키지 않음: $(tasks_index_path)"; exit 1; }
 TQ="$TMP/tq"; mkdir -p "$TQ/bin"
-make_tq_stub() {  # 응답 파일을 비우고 가짜 herdr 를 만든다
+make_tq_stub() {  # 응답 파일을 비우고 가짜 herdr 를 만든다. pane read 기본 응답은 빈 입력 상자 화면이다.
   rm -f "${TQ:?}"/*.out "${TQ:?}"/*.err "${TQ:?}"/*.rc "$TQ"/*.cnt "$TQ"/calls.log; : > "$TQ/calls.log"
   cat > "$TQ/bin/herdr" <<TQEOF
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >> "$TQ/calls.log"
 case "\$1 \$2" in
   "tab get")
+    n=\$(( \$(cat "$TQ/tabget.cnt" 2>/dev/null || echo 0) + 1 )); echo \$n > "$TQ/tabget.cnt"
     if [[ -f "$TQ/tabget.err" ]]; then cat "$TQ/tabget.err" >&2; exit 1; fi
-    cat "$TQ/tabget.out" ;;
+    f="$TQ/tabget.\$n.out"; [[ -f "\$f" ]] || f="$TQ/tabget.out"
+    cat "\$f" ;;
   "agent list")
     n=\$(( \$(cat "$TQ/list.cnt" 2>/dev/null || echo 0) + 1 )); echo \$n > "$TQ/list.cnt"
     f="$TQ/list.\$n.out"; [[ -f "\$f" ]] || f="$TQ/list.out"
     cat "\$f"; exit \$(cat "$TQ/list.rc" 2>/dev/null || echo 0) ;;
+  "pane read")
+    n=\$(( \$(cat "$TQ/screen.cnt" 2>/dev/null || echo 0) + 1 )); echo \$n > "$TQ/screen.cnt"
+    if [[ -f "$TQ/screen.rc" ]]; then exit \$(cat "$TQ/screen.rc"); fi
+    f="$TQ/screen.\$n.out"; [[ -f "\$f" ]] || f="$TQ/screen.out"
+    cat "\$f" ;;
   "tab close") exit \$(cat "$TQ/close.rc" 2>/dev/null || echo 0) ;;
 esac
 TQEOF
   chmod +x "$TQ/bin/herdr"
+  tq_screen "응답 끝" "" "$TQ_B" "$TQ_P" "$TQ_B" "  상태 1" "  상태 2" "  상태 3"
 }
-tq_label() { printf '{"id":"cli:tab:get","result":{"tab":{"label":"%s","tab_id":"wX:t9"},"type":"tab_info"}}' "$1" > "$TQ/tabget.out"; }
+# 화면 조각 — 2026-12-05 대기 세션 실측 모양: 경계는 회색 색 코드 + `─`, 입력줄은 `❯` + U+00A0, 추천 입력어는 흐린 글씨.
+TQ_RULE="$(printf '─%.0s' $(seq 1 40))"
+TQ_B=$'\e[0m\e[38;2;136;136;136m'"$TQ_RULE"$'\e[0m'   # 경계(색 코드 있음)
+TQ_PB="$TQ_RULE"                                       # 색 코드 없는 같은 길이의 `─` 줄
+TQ_P="❯"$'\xc2\xa0'                                    # 입력 기호(❯ + U+00A0)
+tq_screen() { printf '%s\n' "$@" > "${TQ_SCREEN_FILE:-$TQ/screen.out}"; }  # 줄마다 인자 하나
+tq_label() {  # <label> [pane_count, - 면 키 없음] [파일]
+  local pc="${2-1}" extra=""
+  [[ "$pc" == - ]] || extra=",\"pane_count\":$pc"
+  printf '{"id":"cli:tab:get","result":{"tab":{"label":"%s","tab_id":"wX:t9"%s},"type":"tab_info"}}' "$1" "$extra" > "${3:-$TQ/tabget.out}"
+}
 tq_agents() { printf '{"id":"cli:agent:list","result":{"agents":[%s]}}' "$1" > "${2:-$TQ/list.out}"; }
-tq_agent() { printf '{"pane_id":"%s","tab_id":"%s","name":"n","agent_status":"working"}' "$1" "$2"; }
+tq_agent() {  # <pane> <tab> [status, 생략하면 working, - 면 키 없음]
+  local st="${3-working}"
+  if [[ "$st" == - ]]; then printf '{"pane_id":"%s","tab_id":"%s","name":"n"}' "$1" "$2"
+  else printf '{"pane_id":"%s","tab_id":"%s","name":"n","agent_status":"%s"}' "$1" "$2" "$st"; fi
+}
 tq_index() { tasks_index_upsert publish-x launch-backend="${1:-herdr}" launch-tab="${2-wX:t9}"; }
 tq_close() {  # → TQ_RC, TQ_OUT, 호출 기록은 calls.log
   TQ_RC=0; TQ_OUT="$(PATH="$TQ/bin:$PATH" session_tab_close_if_ended "${1:-publish-x}")" || TQ_RC=$?
@@ -1682,15 +1773,85 @@ out="$(PATH="$STUB:$PATH" HERDR_ENV=1 RD_CHILD_SESSION= RD_LAUNCH_META_FILE="$MF
   && pass "메타 파일에 launch-tab 과 launch-handoff=sent 를 쓴다(stdout 은 ok)" || fail "메타 파일: out=$out meta=$(cat "$MF" 2>/dev/null)"
 rm -f "$MF"
 
-# test_tab_close_agent_alive: 그 탭에 에이전트가 있으면 닫지 않는다
-make_tq_stub; tq_index; tq_label publish-x; tq_agents "$(tq_agent wX:p1 wX:t9)"
+# test_tab_close_states: 탭 안 에이전트 상태별 판정 — idle·done 은 닫고, working·blocked·판정 불가는 닫지 않는다
+for st in idle done; do
+  make_tq_stub; tq_index; tq_label publish-x; tq_agents "$(tq_agent wX:p1 wX:t9 "$st")"
+  tq_close
+  [[ "$TQ_RC" == 0 ]] && tq_closed && pass "상태 $st(입력 대기)이면 닫는다" || fail "state $st: rc=$TQ_RC out=$TQ_OUT"
+done
+while IFS='|' read -r st want; do
+  make_tq_stub; tq_index; tq_label publish-x; tq_agents "$(tq_agent wX:p1 wX:t9 "$st")"
+  tq_close
+  [[ "$TQ_RC" == 1 && "$TQ_OUT" == *"$want"* ]] && ! tq_closed \
+    && pass "상태 $st 이면 닫지 않는다($want)" || fail "state $st: rc=$TQ_RC out=$TQ_OUT"
+done <<'TQSTATES'
+working|세션이 작업 중
+blocked|세션이 승인·질문 창을 띄움
+unknown|세션 상태를 판정하지 못함(unknown)
+-|세션 상태를 판정하지 못함(상태값 없음)
+TQSTATES
+# 같은 탭에 idle 과 working 이 함께 있으면 닫지 않는다(첫 항목만 보지 않음)
+make_tq_stub; tq_index; tq_label publish-x; tq_agents "$(tq_agent wX:p1 wX:t9 idle),$(tq_agent wX:p2 wX:t9 working)"
 tq_close
-[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"살아 있음"* ]] && ! tq_closed \
-  && pass "에이전트가 있으면 rc 1, tab close 미호출" || fail "agent_alive: rc=$TQ_RC out=$TQ_OUT"
+[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"작업 중"* ]] && ! tq_closed \
+  && pass "같은 탭에 idle 과 working 이 있으면 닫지 않는다" || fail "mixed: rc=$TQ_RC out=$TQ_OUT"
 # 다른 탭의 에이전트는 영향이 없다
-tq_agents "$(tq_agent wX:p2 wX:t7)"; rm -f "$TQ/list.cnt"; : > "$TQ/calls.log"
+make_tq_stub; tq_index; tq_label publish-x; tq_agents "$(tq_agent wX:p2 wX:t7 working)"
 tq_close
 [[ "$TQ_RC" == 0 ]] && tq_closed && pass "다른 탭의 에이전트만 있으면 닫는다" || fail "other_tab: rc=$TQ_RC out=$TQ_OUT"
+
+# test_tab_close_input: 입력 대기 세션의 입력 상자 판독 — 보내지 않은 글이 있거나 판독할 수 없으면 닫지 않는다.
+#   각 사례는 한 가지 검사만 결과를 가르도록 나머지는 정상 화면과 같게 둔다.
+tq_input_case() {  # <기대 rc 0|1> <기대 사유(rc 0 이면 -)> <설명> <화면 줄>...
+  local want="$1" why="$2" desc="$3"; shift 3
+  make_tq_stub; tq_index; tq_label publish-x; tq_agents "$(tq_agent wX:p1 wX:t9 idle)"; tq_screen "$@"
+  tq_close
+  if [[ "$want" == 0 ]]; then
+    [[ "$TQ_RC" == 0 ]] && tq_closed && pass "$desc" || fail "$desc: rc=$TQ_RC out=$TQ_OUT"
+  else
+    [[ "$TQ_RC" == 1 && "$TQ_OUT" == *"$why"* ]] && ! tq_closed && pass "$desc" || fail "$desc: rc=$TQ_RC out=$TQ_OUT"
+  fi
+}
+TQ_S=("  상태 1" "  상태 2" "  상태 3")
+TQ_DRAFT=(); for _i in $(seq 1 13); do TQ_DRAFT+=("  초안 줄"); done
+TQ_TYPED="입력창에 보내지 않은 글이 있음"; TQ_UNK="입력줄을 확인하지 못함"
+tq_input_case 0 - "빈 입력 상자면 닫는다" "$TQ_B" "$TQ_P" "$TQ_B" "${TQ_S[@]}"
+grep -qxF 'pane read wX:p1 --source visible --lines 20 --format ansi' "$TQ/calls.log" \
+  && pass "입력 상자는 그 에이전트 pane 의 보이는 화면 20줄을 ANSI 로 읽는다" || fail "pane read 인자: $(grep '^pane read' "$TQ/calls.log")"
+tq_input_case 0 - "추천 입력어(흐린 글씨)만 있으면 닫는다" \
+  "$TQ_B" "$TQ_P"$'\e[0m\e[2m추천 문장\e[0m' "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_TYPED" "친 글이 있으면 닫지 않는다" "$TQ_B" "${TQ_P}보내지 않은 글" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_TYPED" "여러 줄 초안의 첫 줄이 비어도 닫지 않는다" \
+  "$TQ_B" "$TQ_P" "  보내지 않은 글" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_TYPED" "초안 줄의 맨 앞 ❯ 는 글로 센다" "$TQ_B" "$TQ_P" "❯" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_TYPED" "입력 상자 안의 들여쓴 ─── 는 글이다" "$TQ_B" "$TQ_P" "  ───" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_TYPED" "입력 상자 안의 맨 앞 짧은 ─── 는 글이다" "$TQ_B" "$TQ_P" "───" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_UNK" "위 경계가 잘린 초안의 색 없는 같은 길이 ─ 줄은 경계가 아니다(색 비교만 가름)" \
+  "${TQ_DRAFT[@]}" "$TQ_PB" "$TQ_P" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_UNK" "입력줄이 ❯ 뒤 U+00A0 없이 시작하면 판정하지 않는다(U+00A0 만 가름)" \
+  "$TQ_B" "❯" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_UNK" "위 경계가 잘린 초안(들여쓴 ───·단독 ❯)은 판정하지 않는다" \
+  "${TQ_DRAFT[@]}" "  ───" "❯" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_UNK" "아래 경계에 색 코드가 없으면 판정하지 않는다" "$TQ_PB" "$TQ_P" "$TQ_PB" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_UNK" "첫 경계 아래가 입력 기호가 아니면 판정하지 않는다" "$TQ_B" "대화 글" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_UNK" "같은 경계가 셋이면 판정하지 않는다" \
+  "대화 글" "$TQ_B" "대화 글" "$TQ_B" "$TQ_P" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_UNK" "경계가 하나뿐이면 판정하지 않는다" "대화 글" "$TQ_B" "${TQ_S[@]}"
+tq_input_case 1 "$TQ_UNK" "경계·입력 기호가 없으면 판정하지 않는다" "대화 글" "${TQ_S[@]}"
+make_tq_stub; tq_index; tq_label publish-x; tq_agents "$(tq_agent wX:p1 wX:t9 idle)"; echo 1 > "$TQ/screen.rc"
+tq_close
+[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"$TQ_UNK"* ]] && ! tq_closed \
+  && pass "pane read 가 실패하면 닫지 않는다" || fail "pane read fail: rc=$TQ_RC out=$TQ_OUT"
+
+# test_tab_close_panes: pane 이 여럿이거나 pane 수를 모르면 닫지 않는다
+make_tq_stub; tq_index; tq_label publish-x 2; tq_agents "$(tq_agent wX:p1 wX:t9 idle)"
+tq_close
+[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"pane 이 2개"* ]] && ! tq_closed \
+  && pass "pane 이 2개면 닫지 않는다" || fail "pane 2: rc=$TQ_RC out=$TQ_OUT"
+make_tq_stub; tq_index; tq_label publish-x -; tq_agents "$(tq_agent wX:p1 wX:t9 idle)"
+tq_close
+[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"pane 수를 확인하지 못함"* ]] && ! tq_closed \
+  && pass "pane_count 가 없으면 닫지 않는다" || fail "pane none: rc=$TQ_RC out=$TQ_OUT"
 
 # test_tab_close_label_variants: 번호 접두는 있어도 없어도 일치, 다른 slug 의 접두 일치는 불일치
 for lb in "publish-x" "[12] publish-x"; do
@@ -1718,10 +1879,37 @@ for item in '{"pane_id":"wX:p1","agent_status":"working"}' '{"pane_id":"wX:p1","
   [[ "$TQ_RC" == 1 ]] && ! tq_closed && pass "판정할 수 없는 항목($item)이면 rc 1, 닫지 않음" || fail "bad_item $item: rc=$TQ_RC out=$TQ_OUT"
 done
 
-# test_tab_close_recheck_new_agent: 첫 조회는 빈 목록, 닫기 직전 재조회에서 에이전트가 보이면 닫지 않는다
-make_tq_stub; tq_index; tq_label publish-x; tq_agents "" "$TQ/list.1.out"; tq_agents "$(tq_agent wX:p1 wX:t9)" "$TQ/list.2.out"
+# test_tab_close_recheck: 닫기 직전 재판정 — 에이전트 상태·pane 수·입력 상자를 모두 다시 본다
+make_tq_stub; tq_index; tq_label publish-x
+tq_agents "$(tq_agent wX:p1 wX:t9 idle)" "$TQ/list.1.out"; tq_agents "$(tq_agent wX:p1 wX:t9 working)" "$TQ/list.2.out"
 tq_close
-[[ "$TQ_RC" == 1 ]] && ! tq_closed && pass "재조회에서 에이전트가 생기면 rc 1" || fail "recheck: rc=$TQ_RC out=$TQ_OUT"
+[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"작업 중"* ]] && ! tq_closed \
+  && pass "재판정에서 working 이 되면 닫지 않는다" || fail "recheck agent: rc=$TQ_RC out=$TQ_OUT"
+make_tq_stub; tq_index; tq_label publish-x 1 "$TQ/tabget.1.out"; tq_label publish-x 2 "$TQ/tabget.2.out"
+tq_agents "$(tq_agent wX:p1 wX:t9 idle)"
+tq_close
+[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"pane 이 2개"* ]] && ! tq_closed \
+  && pass "재판정에서 pane 이 늘면 닫지 않는다" || fail "recheck pane: rc=$TQ_RC out=$TQ_OUT"
+# 재판정의 tab get 뒤(에이전트 목록·화면 조회 중)에 탭을 나눠도 닫지 않는다 — 닫기 바로 앞의 셋째 tab get 이 본다
+make_tq_stub; tq_index; tq_label publish-x 1 "$TQ/tabget.1.out"; tq_label publish-x 1 "$TQ/tabget.2.out"; tq_label publish-x 2 "$TQ/tabget.3.out"
+tq_agents "$(tq_agent wX:p1 wX:t9 idle)"
+tq_close
+[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"pane 이 2개"* ]] && ! tq_closed \
+  && pass "재판정 뒤 닫기 바로 앞에서 pane 이 늘면 닫지 않는다" || fail "pre-close pane: rc=$TQ_RC out=$TQ_OUT"
+# 재판정 뒤(닫기 바로 앞의 tab get 중)에 붙여넣은 초안도 닫지 않는다 — 닫기 바로 앞에서 입력 상자를 다시 읽는다
+make_tq_stub; tq_index; tq_label publish-x; tq_agents "$(tq_agent wX:p1 wX:t9 idle)"
+TQ_SCREEN_FILE="$TQ/screen.1.out" tq_screen "$TQ_B" "$TQ_P" "$TQ_B" "${TQ_S[@]}"
+TQ_SCREEN_FILE="$TQ/screen.2.out" tq_screen "$TQ_B" "$TQ_P" "$TQ_B" "${TQ_S[@]}"
+TQ_SCREEN_FILE="$TQ/screen.3.out" tq_screen "$TQ_B" "${TQ_P}붙여넣은 글" "  둘째 줄" "$TQ_B" "${TQ_S[@]}"
+tq_close
+[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"$TQ_TYPED"* ]] && ! tq_closed \
+  && pass "재판정 뒤 닫기 바로 앞에서 붙여넣은 초안이 있으면 닫지 않는다" || fail "pre-close input: rc=$TQ_RC out=$TQ_OUT"
+make_tq_stub; tq_index; tq_label publish-x; tq_agents "$(tq_agent wX:p1 wX:t9 idle)"
+TQ_SCREEN_FILE="$TQ/screen.1.out" tq_screen "$TQ_B" "$TQ_P" "$TQ_B" "${TQ_S[@]}"
+TQ_SCREEN_FILE="$TQ/screen.2.out" tq_screen "$TQ_B" "${TQ_P}보내지 않은 글" "$TQ_B" "${TQ_S[@]}"
+tq_close
+[[ "$TQ_RC" == 1 && "$TQ_OUT" == *"$TQ_TYPED"* ]] && ! tq_closed \
+  && pass "재판정에서 글을 쓰기 시작했으면 닫지 않는다" || fail "recheck input: rc=$TQ_RC out=$TQ_OUT"
 
 # test_tab_close_not_found: tab get 이 tab_not_found 면 2, 그 밖의 오류는 1
 make_tq_stub; tq_index; echo '{"error":{"code":"tab_not_found","message":"x"},"id":"cli:tab:get"}' > "$TQ/tabget.err"

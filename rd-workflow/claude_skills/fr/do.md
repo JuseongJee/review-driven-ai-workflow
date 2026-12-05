@@ -28,7 +28,7 @@
 | `handoff.py <spec.json> [--launch]` | 줄기 인계 파일 작성. `--launch` 면 promote 로 줄기를 띄우고 `active.tsv` 에 등록 |
 | `watch.sh` | 상태가 바뀔 때만 한 줄씩 내는 감시 루프(Monitor 용) |
 | `grant_check.sh <slug>` | 발행 허가 전 점검. `GRANT-OK` 또는 `HOLD` |
-| `close.sh <slug>` | 기본 체크아웃 갱신, 작업 탭 닫기, `rd task list`, 감시 목록 정리. `CLOSED` 또는 `NOT-CLOSED` |
+| `close.sh <slug>` | 기본 체크아웃 갱신, (줄기가 작업 중이면 최대 60초 대기), `rd task list --close-tab-only <slug>`(그 줄기 탭과 저장소 전체의 worktree·브랜치 정리), 감시 목록 정리. `CLOSED` 또는 `NOT-CLOSED` |
 | `self_compact.sh [기준%] [대기초]` | 호출 세션 자기 압축 |
 | `batch_legacy.sh` | `/fr batch` 별칭 안내와 남은 batch manifest 요약 |
 
@@ -83,9 +83,9 @@
    - `stale` 줄은 줄기를 되돌렸거나(`promote_rollback.sh`) 정리 전에 브랜치가 지워진 줄기입니다. 이번 `/fr do` 호출에서 아직 정리를 시도하지 않은 slug 마다 아래 순서로 정리합니다.
      1. `reports/<slug>-closing.md` 가 있고, `log.md` 에서 그 slug 가 들어 있는 가장 최근 착수 줄(2절 띄우기 5단계) 뒤에 그 slug 의 마감 줄(3절 6단계)이 없으면 아직 처리하지 않은 마감 보고입니다. 같은 slug 를 예전에 쓴 줄기의 마감 줄은 새 착수 줄보다 앞에 있으므로 세지 않습니다. 「3. 마감과 재선정」 1~7단계로 처리합니다. 그 2단계의 `close.sh` 에는 `--stale` 을 붙입니다. 8단계 재선정은 하지 않고 이 고르기로 돌아옵니다.
      2. 그 밖이면 `reports/<slug>-closing.md` 는 이미 처리한 보고입니다(앞선 정리가 `NOT-CLOSED` 로 끝나 남음). `reports/<slug>-question.md` 만 있으면 질문 요지를 사용자에게 보입니다(줄기가 끝났으므로 답을 보내지 않습니다). 그다음 `bash rd-workflow/scripts/fr_do/close.sh <slug> --stale` 로 정리합니다. `close.sh` 는 `CLOSED` 면 그 줄기의 보고 파일을 `waves/closed/` 로 옮깁니다. `--stale` 은 탭을 닫지 않습니다(`탭 건드리지 않음: <slug>` 줄). 낡은 줄기의 세션은 이미 끝나 있고, 에이전트 이름으로 찾은 탭은 같은 이름을 쓰는 다른 줄기의 것일 수 있기 때문입니다. 그 사이 로컬 브랜치 `fr/<slug>` 가 다시 생겼으면 목록을 건드리지 않고 `NOT-CLOSED` 로 끝냅니다.
-     3. 정리 결과(`CLOSED <slug>` 또는 `NOT-CLOSED …` 줄)와 `close.sh` 출력의 `rd task list` 줄(다른 작업의 `정리`·`보류`·`탭 닫음` 줄 포함, 아래 참고)을 「정리한 낡은 줄」 로 한 줄씩 정리 직후 사용자에게 보입니다. 뒤 단계(groom 중단, 띄울 줄기 없음, 착수)가 어떻게 끝나든 이 보고는 이미 나간 것입니다.
+     3. 정리 결과(`CLOSED <slug>` 또는 `NOT-CLOSED …` 줄)와 `close.sh` 출력의 `rd task list` 줄(다른 작업의 `정리`·`보류` 줄 포함, 아래 참고)을 「정리한 낡은 줄」 로 한 줄씩 정리 직후 사용자에게 보입니다. 뒤 단계(groom 중단, 띄울 줄기 없음, 착수)가 어떻게 끝나든 이 보고는 이미 나간 것입니다.
      4. 정리를 하나라도 시도했으면 1단계 `pick.sh` 를 같은 인자로 다시 실행하고 그 출력으로 이 단계부터 다시 읽습니다. `close.sh` 의 `git pull`·`rd task list` 가 후보와 진행 상태를 바꿀 수 있기 때문입니다. 다시 나온 `stale` 줄 가운데 이번 호출에서 이미 정리를 시도한 slug 는 다시 정리하지 않습니다.
-   - `close.sh` 가 부르는 `rd task list` 는 이 줄기만이 아니라 저장소 전체의 정리 대기 작업(worktree·브랜치)을 정리합니다. 출력의 `정리`·`보류`·`탭 닫음` 줄은 다른 작업의 것일 수 있으므로 그 줄도 「정리한 낡은 줄」 에 그대로 옮깁니다.
+   - `close.sh` 가 부르는 `rd task list` 는 이 줄기만이 아니라 저장소 전체의 정리 대기 작업(worktree·브랜치)을 정리합니다. 탭은 그 줄기의 것만 닫습니다(`--close-tab-only <slug>`). 다른 작업의 세션이 worktree 를 잡고 있으면 그 작업은 `정리 보류: <그 작업> — … (탭: 다른 작업의 마감 정리라 닫지 않음)` 으로 남고, 다음 `rd task list` 가 정리 규칙으로 닫습니다. 출력의 `정리`·`보류` 줄은 다른 작업의 것일 수 있으므로 그 줄도 「정리한 낡은 줄」 에 그대로 옮깁니다.
 3. 기계가 판정하지 않는 것을 호출 세션이 봅니다. `stream`·`order` 의 FR 마다 상세 파일을 읽고 아래를 확인합니다.
    - `revisit when` 이 아직 오지 않았으면 뺍니다.
    - 해결 흔적: `bash rd-workflow/scripts/fr_related_history.sh <상세 파일>` 과 `bash rd-workflow/scripts/check_fr_related_files_existence.sh <상세 파일>` 을 봅니다. 신호는 참고입니다. 이미 해결된 것으로 보이면 코드를 열어 확인한 뒤 뺍니다. 확인 없이 신호만으로 빼지 않습니다.
@@ -297,6 +297,7 @@
 6. `log.md` 에 마감 줄(merge 커밋, 처리한 후속, 보고한 FR 후보)을 덧붙입니다.
 7. 사용자에게 보고합니다.
    - 줄기 결과: FR 별 완료·보류.
+   - 마감 대기: 그 줄기에 부른 `close.sh` 출력에 `세션을 기다림:`·`세션을 더 기다리지 않음:`·`세션을 기다리지 않음:` 줄이 있으면 그 줄기 결과에 그대로 옮깁니다. 같은 줄기에 `close.sh` 를 여러 번 불렀으면 모든 호출의 줄을 옮깁니다. 마감이 늦어졌거나 정리가 미뤄진 이유입니다.
    - 처리한 후속과 FR 후보 목록(등록하지 않음).
    - 남은 줄기: `active.tsv` 의 slug 목록.
    - 커밋·issue·저장소는 `https://` 로 시작하는 전체 URL 로 씁니다.
@@ -393,6 +394,6 @@
 - 되돌리기 어려운 선택과 「사용자 직접 답변」 표시 질문을 줄기 대신 답하지 않고, 사용자에게 옮겨 묻지도 않습니다(「위임 답변 경계」).
 - 줄기 브랜치에 기본 브랜치를 병합하게 하지 않습니다.
 - 패턴으로 프로세스를 죽이지 않습니다(`pkill -f` 금지). 멈출 때는 task ID·PID 로 합니다.
-- 호출 세션이 만들지 않은 탭·pane 을 닫지 않습니다. `close.sh` 는 promote 가 그 줄기용으로 띄운 slug 탭만 닫습니다.
+- 호출 세션이 만들지 않은 탭·pane 을 닫지 않습니다. `close.sh` 는 탭을 직접 닫지 않습니다. 그 줄기의 탭은 `close.sh` 가 부르는 `rd task list --close-tab-only <slug>` 가 정리 규칙(발행을 마친 작업, pane 하나, 세션이 모두 입력 대기, 입력창이 빔)으로 닫고, 다른 작업의 탭은 닫지 않습니다.
 - `/fr archive`·`park`·`status`·`push`·`take` 와 발행(`/publish`)은 사용자 요청이 있을 때만 합니다.
 - 파일 삭제는 `trash` 로 합니다.

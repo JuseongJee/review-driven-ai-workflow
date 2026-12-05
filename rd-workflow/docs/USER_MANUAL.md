@@ -514,7 +514,6 @@ UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
     │   ├── workflow.json            # 워크플로 설정
     │   ├── review-tools.json        # 리뷰 도구 설정
     │   ├── models.json              # 모델·effort 설정(리뷰·무인 세션·작업 세션·구현 subagent)
-    │   ├── model-strategy.json      # 옛 모델 전략(읽지 않음)
     │   ├── verification.json        # 런타임 검증 도구
     │   └── extensions.json          # 확장 기능 상태
     │

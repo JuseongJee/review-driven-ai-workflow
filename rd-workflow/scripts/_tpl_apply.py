@@ -5,7 +5,7 @@ import os
 import shutil
 
 from _tpl_classify import (
-    PLAN_NAME, TEMPLATE_FILES, TEMPLATE_FILES_HEAD, _overwrite_prefixes, _read_text, classify,
+    NOTE_REMOVED, PLAN_NAME, TEMPLATE_FILES, TEMPLATE_FILES_HEAD, _overwrite_prefixes, _read_text, classify,
     parse_template_files, read_plan, symlink_ancestor,
 )
 from _tpl_common import TplError, atomic_write, git_path, out, read_version, require_clone
@@ -74,6 +74,8 @@ def _install_template_files(clone: str, project: str, drop: set, keep_deleted: s
 
     drop: 이번 apply 가 템플릿 내용으로 맞추지 않은 경로(--exclude 한 update·add, ask).
     keep_deleted: 지우지 않은 삭제 후보. 목록에 남겨야 다음 갱신에도 삭제 후보로 나온다(삭제를 미룬 것은 소유권 이전이 아님).
+      근거가 원본 이력뿐인 후보(NOTE_REMOVED)는 넣지 않는다. 넣으면 다음 갱신이 「템플릿에 없음」 으로 배포를 단정한다.
+      넣지 않아도 다음 갱신에 clone 의 예전 배포 경로 목록으로 같은 근거가 다시 나온다.
     """
     text = _read_text(os.path.join(clone, TEMPLATE_FILES))
     if text is None:
@@ -132,7 +134,7 @@ def main(sub: str, clone: str, project: str, argv: list) -> int:
         for e in planned:
             if e.cls in ("update", "add") and e.path in excluded or e.cls == "ask":
                 drop.add(e.path)
-            if e.cls == "delete" and (e.path in excluded or not delete):
+            if e.cls == "delete" and (e.path in excluded or not delete) and e.note != NOTE_REMOVED:
                 keep_deleted.add(e.path)
             if e.path == VERSION_PATH:
                 version_entry = e

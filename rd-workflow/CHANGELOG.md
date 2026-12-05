@@ -10,6 +10,16 @@
 
 <!-- 관리 규칙(템플릿 개발 저장소): 발행 전에 마지막 VERSION 이후 완료 보고의 「사용자에게 달라진 것」 절에서 골라 `## 다음 발행` 절에 적습니다. 발행 스크립트가 이 제목을 새 VERSION 으로 바꿉니다. -->
 
+## 2026-12-05-150417
+
+- **자동 로드 규칙이 3개로 줄어듦 — 갱신 때 사람이 지울 파일 있음**: `.claude/rules/rd-workflow/` 의 자동 로드 규칙이 `core.md`·`task-tracking.md`·`efficiency.md` 셋이 됩니다(6개 10,604자 → 3개 9,647자). 빠진 `judgment.md`·`writing-style.md`·`commit.md` 는 갱신 확인 화면에 삭제 후보로 나옵니다. 템플릿 사본 그대로면 지우고, 프로젝트가 고친 파일이면 `.claude/rules/rd-workflow/` 밖으로 옮겨 원문을 보존합니다. 프로젝트 `CLAUDE.md` 의 「rd-workflow 규칙」 목차는 프로젝트 소유라 갱신이 바꾸지 않으므로, 남은 세 줄은 사람이 지웁니다.
+- **템플릿이 지운 파일을 이력으로 알아봄**: 배포본에 `rd-workflow/TEMPLATE_FILES_REMOVED`(예전 판이 배포했다가 뺀 경로 목록)가 생깁니다. `/tpl update` 의 분류는 이 목록에 있는 경로를 근거 「템플릿 원본 이력에 있던 경로 — 프로젝트 파일일 수 있음」 의 삭제 후보로 냅니다. 배포 목록이 없는 옛 설치본의 첫 갱신과, 이미 `keep` 으로 굳은 파일 모두 해당합니다. 3단계가 이 후보를 따로 보이고 경로마다 묻습니다. 답이 없으면 지우지 않고 다음 갱신에 다시 나옵니다.
+- **`model-strategy.json.example` 을 지움**: 새 설치의 `rd-workflow/config/` 에 이 예시 파일이 없습니다. 기존 설치는 갱신 확인 화면의 삭제 후보로 나옵니다.
+- **인계 문구에 작업 제목·개요가 붙음**: promote·`/fr do`·`rd task resolve-launch` 가 새 세션에 보내는 인계 문구가 `작업:`(`/fr do` 인계 제목)·`개요:`(FR summary, FR 이 없으면 REQUEST 의 User Goal) 줄로 시작합니다. 재료가 없으면 문구는 전과 같습니다.
+- **자동 기동이 없을 때도 인계 문구를 출력함**: 자동 기동 백엔드를 쓸 수 없는 환경이나 자식 세션에서 `--handoff` 없이 promote 하면, 수동 기동 명령 뒤에 `promote: 새 세션에 붙여 넣을 인계 문구:` 와 붙여 넣을 문구가 나옵니다.
+- **작업 탭이 정리 안내를 사용자에게 넘기지 않음**: promote·`/fr do` 가 띄운 작업 탭의 세션은 마지막 응답에 worktree·브랜치·탭 정리와 `rd task list` 를 적지 않습니다. 정리 잔여는 호출 세션에 넘기는 마감 보고에만 적습니다. 작업 worktree 안에서 발행한 뒤의 정리 잔여는 3건에서 2건(`[worktree] <경로>`, `[local-branch] fr/<slug>`)으로 줄고, 사유가 정리 주체(호출 세션, 없으면 사용자)를 밝힙니다. 사람이 `git worktree lock` 으로 잠근 worktree 는 지연 정리로 세지 않고 전처럼 수동 확인 항목을 냅니다.
+- **발행을 마친 대기 탭을 `rd task list` 가 닫음**: 발행을 마친 작업의 탭이 pane 하나이고 세션이 입력 대기(herdr `idle`·`done`)이며 입력창에 보내지 않은 글이 없으면, `rd task list` 가 `탭 닫음: <slug>` 를 내고 탭을 닫은 뒤 같은 실행에서 worktree·로컬 브랜치를 정리합니다. 닫지 않으면 보류 줄에 `(탭: 세션이 작업 중)` 같은 사유가 붙습니다. `/fr do` 마감의 `close.sh` 는 탭을 직접 닫지 않고 `rd task list --close-tab-only <slug>` 로 그 줄기 탭만 닫습니다. 줄기가 작업 중이면 최대 60초 기다립니다(`RD_FR_DO_CLOSE_WAIT`, 0 이면 기다리지 않음). 닫기 직전 확인과 탭 닫기 사이 수십 ms 안에 붙여 넣은 글은 탭과 함께 사라질 수 있습니다.
+
 ## 2026-12-04-043145
 
 - **모델·effort 는 `models.json` 한 파일에서만 정함**: 리뷰어·무인 세션·작업 세션·구현 subagent 의 모델과 effort 를 `rd-workflow/config/models.json` 에서만 읽습니다. `RD_REVIEW_CODEX_MODEL`·`RD_REVIEW_CODEX_EFFORT`·`RD_REVIEW_CLAUDE_MODEL`·`RD_REVIEW_CLAUDE_EFFORT`·`RD_REVIEW_EFFORT_OVERRIDE`·`RD_HEADLESS_CLAUDE_MODEL`·`RD_HEADLESS_CLAUDE_EFFORT` 환경 변수는 이제 아무 효과가 없습니다. CI·셸 설정에 이 값을 두었으면 `models.json` 으로 옮기십시오. `review-tools.json`·`model-strategy.json` 에 옛 모델·effort 키가 남아 있으면 적용하지 않고 옮길 칸을 알리는 경고를 냅니다. 작업 세션의 `RD_SESSION_MODEL`·`RD_SESSION_EFFORT` 와 `ralph_drain.sh --model`·`--effort` 는 그대로입니다. effort 값 `lowest`·`highest` 와 「낡은 Codex 모델」 알림, 작은 작업의 effort 하한, `claude --help` 확인이 없어졌습니다. `model_select.sh` 는 `show [review|session|subagent|headless]` 만 남았고, 설정은 파일을 직접 고치거나 `/review-config`·`/model-strategy` 로 고칩니다.

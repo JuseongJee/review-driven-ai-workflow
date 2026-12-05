@@ -967,8 +967,10 @@ usage() {
                                            기본 체크아웃의 fr 브랜치 없는 진행 중 작업).
                                            현재 체크아웃에 작업이 없고 다른 진행 중 작업이
                                            있으면 자동으로 고르지 않고 목록 안내 후 exit 1
-  list [--rebuild]                         진행 중인 모든 작업의 단계·worktree·세션 상태 출력
+  list [--rebuild] [--close-tab-only <slug>]
+                                           진행 중인 모든 작업의 단계·worktree·세션 상태 출력
                                            (--rebuild: 색인을 worktree 목록에서 재구성)
+                                           (--close-tab-only: 지연 정리가 <slug> 작업의 탭만 닫음 — /fr do 마감용)
   resolve-launch <slug> [--assume-ended]    기동 예약(launching)·미확정(unknown)을 사람이 확정/해소
                                            (진행 중이면 exit 1, 확정 시 launch=ok|failed|none)
                                            --assume-ended: 기동한 백엔드로 조회할 수 없을 때, 세션이
@@ -1327,17 +1329,18 @@ case "$cmd" in
     fr_register_run "$slug"
     ;;
   list)
-    lr_rebuild=()
+    lr_args=()
     while [[ $# -gt 0 ]]; do
       case "$1" in
-        --rebuild) lr_rebuild=(--rebuild); shift ;;
+        --rebuild) lr_args+=(--rebuild); shift ;;
+        --close-tab-only) [[ -n "${2:-}" ]] || { usage; exit 1; }; lr_args+=(--close-tab-only "$2"); shift 2 ;;
         *) usage; exit 1 ;;
       esac
     done
     # bash 3.2(macOS 기본) 에서는 빈 배열의 "${arr[@]}" 가 set -u 아래 unbound
     # variable 로 죽는다 — ${arr[@]+"${arr[@]}"} 로 우회한다(이 파일 상단 usage 의
     # 다른 배열 확장과 test_lifecycle.sh 의 _ast_cleanup 이 이미 쓰는 패턴).
-    bash "${SCRIPT_DIR}/lifecycle/tasks_list.sh" ${lr_rebuild[@]+"${lr_rebuild[@]}"}
+    bash "${SCRIPT_DIR}/lifecycle/tasks_list.sh" ${lr_args[@]+"${lr_args[@]}"}
     ;;
   resolve-launch)
     rl_slug="${1:-}"; [[ $# -gt 0 ]] && shift

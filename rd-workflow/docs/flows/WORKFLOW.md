@@ -67,7 +67,7 @@
 | 기존 FR | 있으면 같은 커밋에서 done (인덱스 삭제 + 상세 status) | archive content commit 에서 done | 현행 |
 | 사용자 가시 결과 | 종료 보고 블록 | 종료 보고 + archive 출력 | 현행 |
 
-**`archive.sh` 는 작업 worktree 안에서 호출해도 됩니다.** 발행 대상이 기본 브랜치 worktree(main worktree)가 아니면 그쪽으로 `cd` 해 자기 자신을 재실행하며, 원래 호출한 worktree 는 정리하지 않고 보존하며(skipped-self) 색인에 `state=cleanup-pending` 행을 남깁니다. 이 호출자 worktree·로컬 fr 브랜치·색인 행은 이후 기본 체크아웃에서 실행하는 `rd task list` 가 안전할 때 지연 정리합니다. 안전 조건은 그 worktree 안에 내 계정 프로세스의 CWD 가 없을 것(점유·조회 불가는 보류), locked·미커밋(untracked 포함) 변경이 없을 것, 현재 브랜치 tip 기준 발행 증거가 유지될 것입니다. 결과는 `정리됨` / `정리 보류`(사유·재시도 안내) / `정리 부분 실패`(사유·복구 명령)로 구분해 출력합니다. 다른 계정(root 포함) 프로세스의 CWD 는 조회 범위 밖입니다. 유효 uid 가 내 계정이 아닌 setuid 프로세스(예: VPN helper, `login`)도 CWD 를 읽지 못해도 조회 불가로 세지 않습니다. 읽힌 CWD 가 그 worktree 안이면 유효 uid 와 관계없이 점유입니다. `--task <slug>` 를 명시하면 어느 위치에서 불러도 그 작업을 대상으로 삼습니다.
+**`archive.sh` 는 작업 worktree 안에서 호출해도 됩니다.** 발행 대상이 기본 브랜치 worktree(main worktree)가 아니면 그쪽으로 `cd` 해 자기 자신을 재실행하며, 원래 호출한 worktree 는 정리하지 않고 보존하며(skipped-self) 색인에 `state=cleanup-pending` 행을 남깁니다. 이 호출자 worktree·로컬 fr 브랜치·색인 행은 이후 기본 체크아웃에서 실행하는 `rd task list` 가 안전할 때 지연 정리합니다. 다른 세션이 그 worktree 안에 있어 `--task` 발행이 지우지 못한 worktree 도 같습니다. 이때 `archive.sh` 의 정리 잔여는 worktree 와 로컬 브랜치 두 항목만 지연 정리 대상으로 표시하고, 두 항목의 `복구:` 는 같은 `rd task list` 명령입니다. 사람이 `git worktree lock` 으로 잠근 worktree 는 `rd task list` 도 보류하므로 지연 정리 대상으로 세지 않고 지금처럼 수동 확인 항목을 냅니다. `rd task list` 실행은 그 작업을 띄운 호출 세션의 몫이고, 호출 세션이 없으면 사용자의 몫입니다. 작업 tab 의 세션은 마지막 응답에 이 정리를 적지 않고 호출 세션에 넘기는 보고에만 적습니다. 안전 조건은 그 worktree 안에 내 계정 프로세스의 CWD 가 없을 것(점유·조회 불가는 보류), locked·미커밋(untracked 포함) 변경이 없을 것, 현재 브랜치 tip 기준 발행 증거가 유지될 것입니다. 결과는 `정리됨` / `정리 보류`(사유·재시도 안내) / `정리 부분 실패`(사유·복구 명령)로 구분해 출력합니다. 다른 계정(root 포함) 프로세스의 CWD 는 조회 범위 밖입니다. 유효 uid 가 내 계정이 아닌 setuid 프로세스(예: VPN helper, `login`)도 CWD 를 읽지 못해도 조회 불가로 세지 않습니다. 읽힌 CWD 가 그 worktree 안이면 유효 uid 와 관계없이 점유입니다. `--task <slug>` 를 명시하면 어느 위치에서 불러도 그 작업을 대상으로 삼습니다.
 
 **merge 만으로는 발행 완료가 아닙니다.** `archive.sh` 는 merge 이후 tag·기본 브랜치 push·tag push 를 별도 단계로 수행하므로, merge 직후 중단되거나 push 가 실패해도 "merge 됐다"는 사실만으로는 발행이 끝난 게 아닙니다. `rd task list`(및 `--rebuild`)는 아래 세 상태로 구별해 보여줍니다.
 
@@ -75,7 +75,7 @@
 |---|---|---|---|
 | 진행 중 | fr ref 가 기본 브랜치에 merge 되지 않음 | 진행 중 | 하지 않음 |
 | **발행 확인 필요** | merge 됐지만 archive tag 가 없거나 원격 반영을 확인할 수 없음 | ⚠ 발행 확인 필요 | **하지 않음** — `archive.sh --task <slug>` 재실행으로 확인·재개를 안내 |
-| 정리 잔여 | merge + 이 작업의 발행 commit 을 가리키는 archive tag + (원격 모드면) 그 commit 이 원격 기본 브랜치에 포함됨이 확인됨 | 정리 대기 | 정리 명령 제시. 호출자 worktree 는 기본 체크아웃의 `rd task list` 가 지연 정리 |
+| 정리 잔여 | merge + 이 작업의 발행 commit 을 가리키는 archive tag + (원격 모드면) 그 commit 이 원격 기본 브랜치에 포함됨이 확인됨 | 정리 대기 | 정리 명령 제시. 호출자 worktree·로컬 브랜치는 지연 정리 대상으로 표시하고 기본 체크아웃의 `rd task list` 가 정리 — 실행은 작업을 띄운 호출 세션 몫(호출 세션이 없으면 사용자) |
 
 ### 문서 이관 (promote 단계)
 
@@ -116,7 +116,7 @@ worktree 를 만든 뒤 `promote.sh` 는 **그 worktree 에서 작업할 에이�
 | tab 이름 | 작업 slug | 번호로 생긴 tab 을 기동 직후 작업 slug 로 바꿈 | 이름을 붙이지 않음. 사이드바의 `fr/<slug>` worktree 아래에 나타남 |
 | 인계 전달 | 세션이 뜬 뒤 인계 문구를 입력으로 보냄 | 인계 문구를 기동 인자로 넘기고, 첫 턴이 시작됐는지로 처리를 확인 | 인계 문구를 기동 인자(`--prompt`)로 넘기고, 첫 턴이 시작됐는지로 처리를 확인 |
 | 생존 조회 | `herdr` 의 agent 상태 | `hc get` 의 상태(`finished` 면 종료) | 채팅은 `orca agent show`, 터미널은 `orca terminal show` 로 그 worktree 에 붙어 있는지 확인 |
-| 세션 종료 시 tab | 남음(사람이 닫음) | 저절로 사라짐 | 남음(사람이 닫음). 채팅은 CLI 로 닫을 수 없음 |
+| 세션 종료 시 tab | 발행을 마친 작업의 tab 은 pane 하나이고 세션이 입력 대기(`idle`·`done`)이며 입력창이 비어 있으면 기본 체크아웃의 `rd task list` 가 닫음. `/fr do` 마감의 `close.sh` 는 `rd task list --close-tab-only <slug>` 로 그 줄기 tab 만 닫음. 그 밖에는 남음(사람이 닫음) | 저절로 사라짐 | 남음(사람이 닫음). 채팅은 CLI 로 닫을 수 없음 |
 | 확인한 OS | macOS | macOS | macOS 에서 확인함(Orca 1.4.271) |
 
 herdr app 에서 띄운 작업 세션은 앱 왼쪽 Agents 패널에 부모 세션의 하위 항목으로 나타납니다. Claude Code 의 Agent 도구 subagent 는 같은 프로세스 안에서 돌므로 이 패널에 나타나지 않습니다. 진행 상황은 Claude Code 하단 표시줄에서 확인합니다.
@@ -330,7 +330,7 @@ autopilot 에서는 이 분기가 모드 A(`full`)/모드 B(`standard`) 로 나�
 - 아카이브 후 `REQUEST.md`는 빈 템플릿으로 되돌립니다
 - `full`·`standard`(fr 브랜치 작업): fr branch에서 archive content commit 후 발행한다.
   - 발행은 작업 worktree 에서 부른다(`rd publish run` 또는 `archive.sh`). archive 가 기본 체크아웃에서 merge + tag + push 를 하고 작업 worktree 는 남긴다.
-  - 세션은 자기 worktree 를 직접 지우지 않는다. 세션이 끝난 뒤 기본 체크아웃의 `rd task list` 가 worktree 와 branch 를 정리한다.
+  - 세션은 자기 worktree 를 직접 지우지 않는다. 세션이 끝난 뒤 기본 체크아웃의 `rd task list` 가 worktree 와 branch 를 정리한다. 그 실행은 작업을 띄운 호출 세션의 몫이며, 작업 tab 의 세션은 마지막 응답에 이 정리를 적지 않는다.
   - 기본 체크아웃에서 다른 작업을 `--task` 로 발행해도, 그 작업의 세션이 worktree 안에 있으면 archive 가 지우지 않고 정리 대기로 남긴다.
   - `workflow.json` 의 `archive_publish` 가 `pr` 이면 archive 는 기본 브랜치를 바꾸지 않고 fr 브랜치를 push 해 PR 을 올리는 데서 멈춘다. 팀이 GitHub 에서 merge 한 뒤 `rd pr check --apply` 로 태그를 달고 마감한다. 순서와 명령은 「직접 설치 PR 발행 — `archive_publish: pr`」 절을 따른다.
 

@@ -1649,11 +1649,13 @@ if [[ -n "$LAUNCH_TOKEN" ]]; then
       echo "promote: 호출 세션은 발행 요청을 받으려면 bash rd-workflow/scripts/rd publish watch 를 백그라운드로 실행해 두십시오"
     fi
   fi
-  # D8 — 자동 기동이 없었으면(--no-worktree·자동 기동을 지원하지 않는 환경·자식 세션) 사람이 세션을 손으로
-  # 연다. 그 세션에 붙여 넣을 인계 문구와 인계 파일 경로를 함께 보인다.
-  _handoff_dst="$(session_handoff_file_path "$TARGET_DIR")"
-  if [[ "$LAUNCH_RESULT" == "none" && -f "$_handoff_dst" ]]; then
-    echo "promote: 인계 파일 — ${_handoff_dst}"
+  # D8 — 자동 기동이 없었으면(자동 기동을 지원하지 않는 환경·자식 세션) 사람이 세션을 손으로 연다.
+  # 인계 파일이 없어도 그 세션에 붙여 넣을 인계 문구(작업 개요 포함)를 보인다. 인계 파일이 있을 때만
+  # 그 경로를 함께 보이고 문구에 확정 결정 줄을 더한다(resolve-launch 의 인계 문구와 같은 처리).
+  if [[ "$LAUNCH_RESULT" == "none" ]]; then
+    _handoff_dst="$(session_handoff_file_path "$TARGET_DIR")" || _handoff_dst=""
+    [[ -n "$_handoff_dst" && -f "$_handoff_dst" ]] || _handoff_dst=""
+    [[ -z "$_handoff_dst" ]] || echo "promote: 인계 파일 — ${_handoff_dst}"
     echo "promote: 새 세션에 붙여 넣을 인계 문구:"
     session_handoff_text "$SLUG" "$REQUEST_HANDOFF_PATH" "$TARGET_DIR" "$_handoff_dst" "$(session_handoff_autopilot "$TARGET_DIR")"
     echo

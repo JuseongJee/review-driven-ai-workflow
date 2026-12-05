@@ -12,8 +12,8 @@ disable-model-invocation: true
 프로젝트 코드베이스를 전방위로 감사한다. 카테고리별 체크리스트로 구조화된 점검을 수행하고, 발견 항목을 FR로 등록할 수 있다.
 
 Typical user requests:
-- "/audit"
-- "/audit ui,perf"
+- "/comprehensive-audit"
+- "/comprehensive-audit ui,perf"
 - "전방위 검토 해줘"
 - "개선사항 찾아줘"
 - "코드 감사 해줘"
@@ -21,7 +21,7 @@ Typical user requests:
 
 ## 입력 파싱
 
-- 카테고리 인자가 있으면 (예: `/audit ui,perf,code`) 해당 카테고리만 실행
+- 카테고리 인자가 있으면 (예: `/comprehensive-audit ui,perf,code`) 해당 카테고리만 실행
 - 카테고리 인자가 없으면 전체 카테고리 대상 (자동 필터링 적용)
 - 유효한 약어: ui, flow, layout, convenience, perf, code, error, security
 - 잘못된 약어가 포함되면 해당 약어를 무시하고 유효한 약어만 실행. 유효한 약어가 하나도 없으면 에러 안내

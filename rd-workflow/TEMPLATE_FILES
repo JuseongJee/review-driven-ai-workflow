@@ -1,10 +1,7 @@
 # rd-workflow template files v1
-.claude/rules/rd-workflow/commit.md
 .claude/rules/rd-workflow/core.md
 .claude/rules/rd-workflow/efficiency.md
-.claude/rules/rd-workflow/judgment.md
 .claude/rules/rd-workflow/task-tracking.md
-.claude/rules/rd-workflow/writing-style.md
 .claude/settings.json
 .claudeignore
 .gitignore
@@ -29,6 +26,7 @@ rd-workflow-workspace/specs/base/README.md
 rd-workflow-workspace/specs/changes/README.md
 rd-workflow/CHANGELOG.md
 rd-workflow/MIGRATIONS.md
+rd-workflow/TEMPLATE_FILES_REMOVED
 rd-workflow/VERSION
 rd-workflow/claude_skills/autopilot/SKILL.md
 rd-workflow/claude_skills/brainstorming/LICENSE
@@ -64,7 +62,6 @@ rd-workflow/claude_skills/tpl/update.md
 rd-workflow/claude_skills/workflow-router/SKILL.md
 rd-workflow/config/extensions.json.example
 rd-workflow/config/loop-guard.json.example
-rd-workflow/config/model-strategy.json.example
 rd-workflow/config/models.json.example
 rd-workflow/config/review-tools.json.example
 rd-workflow/config/workflow.json

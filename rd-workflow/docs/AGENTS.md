@@ -18,7 +18,7 @@ AI 협업 기본 규칙은 프로젝트 루트의 `CLAUDE.md`와 `.claude/rules/
   - 자세한 절차는 `rd-workflow/scripts/lifecycle/README.md` 참조.
 
 ### 커밋 규칙
-- 커밋 메시지 언어와 형식은 `.claude/rules/rd-workflow/commit.md`를 따릅니다.
+- 커밋 메시지는 Conventional Commits(`type: 요약`) 형식으로 쓰고, 파일 나열보다 무엇이 왜 바뀌었는지를 우선 적습니다.
 - 모든 커밋 메시지는 한글로 작성합니다.
 - 의미 있는 단위로 커밋합니다.
 

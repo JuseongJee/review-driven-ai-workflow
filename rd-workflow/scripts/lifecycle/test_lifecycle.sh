@@ -3161,6 +3161,9 @@ printf '%s\n' "$rl_ok_out"
 rl_launch="$(cd "$RLREPO" && bash -c 'source rd-workflow/scripts/lifecycle/_tasks_index.sh; tasks_index_get launchok launch')"
 [[ "$rl_launch" == "ok" ]] \
   && pass "기동 예약 → token 일치 시 결과를 기록한다(ok)" || fail "예약-확정 불일치: launch=$rl_launch"
+# 자동 기동이 된 경우(ok)는 손으로 세션을 열지 않으므로 수동 인계 문구를 내지 않는다(none 일 때만).
+[[ "$rl_ok_out" == *"promote: 세션 기동 결과 — ok"* && "$rl_ok_out" != *"새 세션에 붙여 넣을 인계 문구"* ]] \
+  && pass "기동 결과 ok 면 수동 인계 문구를 내지 않는다" || fail "기동 ok 인데 수동 인계 문구: $rl_ok_out"
 
 # T11 — 기동이 메타 파일에 남긴 사유·인계 전달 상태를 색인 행과 promote 출력으로 옮긴다
 #        (launch-handoff-enter-recovery change spec D4). 대역이 실제 기동 함수처럼 메타 파일에 덧붙인다.
@@ -3175,9 +3178,20 @@ rl_why_out="$(RD_LAUNCH_STUB="$RL_STUB_WHY" bash "$RLREPO/rd-workflow/scripts/li
   --short-title launchwhy --size large --source-fr - 2>&1)"
 [[ "$rl_why_out" == *"promote: 기동 사유 — agent prompt 확인 실패(agent_prompt_stalled, rc=1)"* ]] \
   && pass "promote 출력에 기동 사유 줄이 나온다(T11)" || fail "T11 기동 사유 줄 없음: $rl_why_out"
+[[ "$rl_why_out" == *"promote: 세션 기동 결과 — unknown"* && "$rl_why_out" != *"새 세션에 붙여 넣을 인계 문구"* ]] \
+  && pass "기동 결과 unknown 이면 수동 인계 문구를 내지 않는다" || fail "기동 unknown 인데 수동 인계 문구: $rl_why_out"
 rl_why_idx="$(cd "$RLREPO" && bash -c 'source rd-workflow/scripts/lifecycle/_tasks_index.sh; printf "%s|%s|%s" "$(tasks_index_get launchwhy launch)" "$(tasks_index_get launchwhy launch-reason)" "$(tasks_index_get launchwhy launch-handoff)"')"
 [[ "$rl_why_idx" == "unknown|agent prompt 확인 실패(agent_prompt_stalled, rc=1)|uncertain" ]] \
   && pass "색인 행에 launch-reason·launch-handoff 가 남는다(T11)" || fail "T11 색인: $rl_why_idx"
+
+# 기동 실패(failed)도 수동 인계 문구를 내지 않는다(none 일 때만). 실패 안내는 기동 결과 줄의 힌트가 맡는다.
+RL_STUB_FAIL="$RLREPO/stub-fail.sh"
+printf '#!/usr/bin/env bash\nprintf "failed\\n"\n' > "$RL_STUB_FAIL"
+chmod +x "$RL_STUB_FAIL"
+rl_fail_out="$(RD_LAUNCH_STUB="$RL_STUB_FAIL" bash "$RLREPO/rd-workflow/scripts/lifecycle/promote.sh" \
+  --short-title launchfail --size large --source-fr - 2>&1)" || true
+[[ "$rl_fail_out" == *"promote: 세션 기동 결과 — failed"* && "$rl_fail_out" != *"새 세션에 붙여 넣을 인계 문구"* ]] \
+  && pass "기동 결과 failed 면 수동 인계 문구를 내지 않는다" || fail "기동 failed 인데 수동 인계 문구: $rl_fail_out"
 
 # 32자 초과 slug — 잘린 herdr 에이전트 이름을 경고·기동 결과 뒤에 낸다.
 # 가짜 herdr(rc 0)와 HERDR_ENV=1 로 session_backend_usable herdr 를 참으로 만든다(기동은 대역이 맡는다).
@@ -3284,6 +3298,9 @@ if out="$(RD_LAUNCH_STUB="$RL_STUB_HANDOFF" bash "$RLREPO/rd-workflow/scripts/li
 else
   fail "T1: 기록이 기동보다 먼저 — 대역이 기동 시점에 원본과 같은 인계 파일을 보지 못했다: $out"
 fi
+# 인계 파일이 있어도 자동 기동이 됐으면(ok) 수동 안내(인계 파일 줄·붙여 넣을 문구)를 내지 않는다.
+[[ "$out" == *"promote: 세션 기동 결과 — ok"* && "$out" != *"새 세션에 붙여 넣을 인계 문구"* && "$out" != *"promote: 인계 파일 — "* ]] \
+  && pass "인계 파일이 있어도 기동 결과 ok 면 수동 인계 안내를 내지 않는다(T1)" || fail "T1 기동 ok 인데 수동 인계 안내: $out"
 
 # T3 — 살아 있는 worktree + 미확정 기동(unknown) 에 다른 내용으로 재호출 → 거부·파일 불변.
 (cd "$RLREPO" && bash -c 'source rd-workflow/scripts/lifecycle/_tasks_index.sh; tasks_index_upsert hand1 launch=unknown')
@@ -4130,7 +4147,7 @@ dg_promote "$DG_D/a" --short-title dg-a --size small --source-fr "$DG_FR"
 dg_new
 DG_C="$DG_D"
 DG_LOCAL_FR="rd-workflow-workspace/backlog/items/2026-11-02-dg-local.md"
-printf '# FR\n\n- status: validated\n' > "$DG_C/a/$DG_LOCAL_FR"
+printf '# FR\n\n- status: validated\n- summary: 로컬 FR 요약\n' > "$DG_C/a/$DG_LOCAL_FR"
 git -C "$DG_C/a" add -A && git -C "$DG_C/a" commit -q -m "docs: FR 등록"
 git init -q --bare -b main "$DG_C/empty.git"
 cp -R "$DG_C/a" "$DG_C/a5b"; git -C "$DG_C/a5b" remote set-url origin "$DG_C/empty.git"
@@ -4141,18 +4158,32 @@ git -C "$DG_C/a14" config push.followTags true
 git -C "$DG_C/a14" tag local-draft -m x
 
 # T5 — 로컬 기본 브랜치에만 있는 FR 등록 커밋 위의 정상 착수
-dg_promote "$DG_C/a" --short-title dg-ok --size small --source-fr "$DG_LOCAL_FR"
+#   표준 출력을 따로 받아 인계 문구가 stdout 에 나오는지도 본다. OUT 은 dg_promote 처럼 두 출력을 합친 값이다.
+RC=0
+DG_T5_STDOUT="$( cd "$DG_C/a" && bash rd-workflow/scripts/lifecycle/promote.sh --short-title dg-ok --size small --source-fr "$DG_LOCAL_FR" 2>"$DG_C/t5.err" )" || RC=$?
+OUT="${DG_T5_STDOUT}"$'\n'"$(cat "$DG_C/t5.err")"
 [[ "$RC" -eq 0 ]] && pass "T5 정상 착수 RC=0" || fail "T5 RC=$RC: $OUT"
 [[ -n "$(dg_remote_oid "$DG_C" refs/heads/fr/dg-ok)" && "$(dg_remote_oid "$DG_C" refs/heads/fr/dg-ok)" == "$(git -C "$DG_C/a" rev-parse fr/dg-ok)" ]] \
   && pass "T5 원격 fr/dg-ok 가 로컬 끝과 같다" || fail "T5 원격 fr/dg-ok: $(dg_remote_oid "$DG_C" refs/heads/fr/dg-ok)"
 [[ "$OUT" == *"착수 표시"* && "$OUT" == *"원격 기본 브랜치에 없는 커밋 1개"* ]] \
   && pass "T5 착수 표시 줄과 미발행 커밋 수" || fail "T5 출력: $OUT"
 if git --git-dir "$DG_C/remote.git" show "main:$DG_LOCAL_FR" >/dev/null 2>&1; then fail "T5 원격 기본 브랜치에 FR 상세가 올라갔다"; else pass "T5 원격 기본 브랜치에는 FR 상세 없음"; fi
+# 이 스위트는 RD_CHILD_SESSION=1 이라 기동이 none 이다 — 인계 파일이 없어도 손으로 연 세션에 붙여 넣을 인계 문구(개요 포함)를
+# stdout 에 낸다. REQUEST·Worktree 줄이 이 작업의 파일·폴더를 가리키는지까지 문구 전체로 본다.
+dg_t5_wt="$DG_C/a/.worktrees/dg-ok"
+dg_t5_text="promote: 새 세션에 붙여 넣을 인계 문구:"$'\n'"개요: 로컬 FR 요약"$'\n'"작업(FR): dg-ok"$'\n'"REQUEST: ${dg_t5_wt}/REQUEST.md"$'\n'"Worktree: ${dg_t5_wt}"$'\n'"이 작업을 이어서 진행해 주십시오."$'\n'
+[[ "$DG_T5_STDOUT" == *"$dg_t5_text"* && "$OUT" != *"promote: 인계 파일 — "* && "$OUT" != *"확정 결정:"* ]] \
+  && pass "T5 기동 없음: 인계 파일 없이도 개요가 든 인계 문구를 stdout 에 낸다" || fail "T5 인계 문구(stdout): $DG_T5_STDOUT"
 
 # T5c — 같은 작업의 인계 재실행: 표시가 자기 것이면 「이미 있음」 줄
 printf '# handoff\n' > "$DG_C/h5.md"
 dg_promote "$DG_C/a" --short-title dg-ok --size small --source-fr "$DG_LOCAL_FR" --handoff "$DG_C/h5.md"
 [[ "$OUT" == *"이미 이 작업의 착수 표시가 있습니다"* ]] && pass "T5c 이어 가기에서 이미 있음 줄" || fail "T5c RC=$RC: $OUT"
+# 두 줄 모두 이 작업 worktree 의 인계 파일 전체 경로를 가리켜야 한다(기본 체크아웃의 같은 상대 경로가 아님).
+dg_t5c_hf="$DG_C/a/.worktrees/dg-ok/rd-workflow-workspace/.lifecycle/handoff.md"
+[[ "$OUT" == *"promote: 인계 파일 — ${dg_t5c_hf}"$'\n'"promote: 새 세션에 붙여 넣을 인계 문구:"* \
+   && "$OUT" == *"확정 결정: ${dg_t5c_hf} — 먼저 읽고 시작하십시오."* ]] \
+  && pass "T5c 기동 없음: 인계 파일이 있으면 경로와 확정 결정 줄을 함께 낸다" || fail "T5c 인계 문구: $OUT"
 
 # T5b — 기본 브랜치가 없는 빈 원격
 dg_promote "$DG_C/a5b" --short-title dg-eb --size small --source-fr "$DG_LOCAL_FR"

@@ -7,6 +7,16 @@ AI가 구현만 하는 게 아니라, 매 단계마다 review를 거쳐서 품�
 
 최근 세 발행에서 달라진 것입니다. 내 프로젝트의 `rd-workflow/VERSION` 보다 뒤의 절이 `/tpl update` 로 받을 변화입니다. 전체 이력은 [`rd-workflow/CHANGELOG.md`](rd-workflow/CHANGELOG.md) 에 있습니다.
 
+### 2026-12-05-150417
+
+- **자동 로드 규칙이 3개로 줄어듦 — 갱신 때 사람이 지울 파일 있음**: `.claude/rules/rd-workflow/` 의 자동 로드 규칙이 `core.md`·`task-tracking.md`·`efficiency.md` 셋이 됩니다(6개 10,604자 → 3개 9,647자). 빠진 `judgment.md`·`writing-style.md`·`commit.md` 는 갱신 확인 화면에 삭제 후보로 나옵니다. 템플릿 사본 그대로면 지우고, 프로젝트가 고친 파일이면 `.claude/rules/rd-workflow/` 밖으로 옮겨 원문을 보존합니다. 프로젝트 `CLAUDE.md` 의 「rd-workflow 규칙」 목차는 프로젝트 소유라 갱신이 바꾸지 않으므로, 남은 세 줄은 사람이 지웁니다.
+- **템플릿이 지운 파일을 이력으로 알아봄**: 배포본에 `rd-workflow/TEMPLATE_FILES_REMOVED`(예전 판이 배포했다가 뺀 경로 목록)가 생깁니다. `/tpl update` 의 분류는 이 목록에 있는 경로를 근거 「템플릿 원본 이력에 있던 경로 — 프로젝트 파일일 수 있음」 의 삭제 후보로 냅니다. 배포 목록이 없는 옛 설치본의 첫 갱신과, 이미 `keep` 으로 굳은 파일 모두 해당합니다. 3단계가 이 후보를 따로 보이고 경로마다 묻습니다. 답이 없으면 지우지 않고 다음 갱신에 다시 나옵니다.
+- **`model-strategy.json.example` 을 지움**: 새 설치의 `rd-workflow/config/` 에 이 예시 파일이 없습니다. 기존 설치는 갱신 확인 화면의 삭제 후보로 나옵니다.
+- **인계 문구에 작업 제목·개요가 붙음**: promote·`/fr do`·`rd task resolve-launch` 가 새 세션에 보내는 인계 문구가 `작업:`(`/fr do` 인계 제목)·`개요:`(FR summary, FR 이 없으면 REQUEST 의 User Goal) 줄로 시작합니다. 재료가 없으면 문구는 전과 같습니다.
+- **자동 기동이 없을 때도 인계 문구를 출력함**: 자동 기동 백엔드를 쓸 수 없는 환경이나 자식 세션에서 `--handoff` 없이 promote 하면, 수동 기동 명령 뒤에 `promote: 새 세션에 붙여 넣을 인계 문구:` 와 붙여 넣을 문구가 나옵니다.
+- **작업 탭이 정리 안내를 사용자에게 넘기지 않음**: promote·`/fr do` 가 띄운 작업 탭의 세션은 마지막 응답에 worktree·브랜치·탭 정리와 `rd task list` 를 적지 않습니다. 정리 잔여는 호출 세션에 넘기는 마감 보고에만 적습니다. 작업 worktree 안에서 발행한 뒤의 정리 잔여는 3건에서 2건(`[worktree] <경로>`, `[local-branch] fr/<slug>`)으로 줄고, 사유가 정리 주체(호출 세션, 없으면 사용자)를 밝힙니다. 사람이 `git worktree lock` 으로 잠근 worktree 는 지연 정리로 세지 않고 전처럼 수동 확인 항목을 냅니다.
+- **발행을 마친 대기 탭을 `rd task list` 가 닫음**: 발행을 마친 작업의 탭이 pane 하나이고 세션이 입력 대기(herdr `idle`·`done`)이며 입력창에 보내지 않은 글이 없으면, `rd task list` 가 `탭 닫음: <slug>` 를 내고 탭을 닫은 뒤 같은 실행에서 worktree·로컬 브랜치를 정리합니다. 닫지 않으면 보류 줄에 `(탭: 세션이 작업 중)` 같은 사유가 붙습니다. `/fr do` 마감의 `close.sh` 는 탭을 직접 닫지 않고 `rd task list --close-tab-only <slug>` 로 그 줄기 탭만 닫습니다. 줄기가 작업 중이면 최대 60초 기다립니다(`RD_FR_DO_CLOSE_WAIT`, 0 이면 기다리지 않음). 닫기 직전 확인과 탭 닫기 사이 수십 ms 안에 붙여 넣은 글은 탭과 함께 사라질 수 있습니다.
+
 ### 2026-12-04-043145
 
 - **모델·effort 는 `models.json` 한 파일에서만 정함**: 리뷰어·무인 세션·작업 세션·구현 subagent 의 모델과 effort 를 `rd-workflow/config/models.json` 에서만 읽습니다. `RD_REVIEW_CODEX_MODEL`·`RD_REVIEW_CODEX_EFFORT`·`RD_REVIEW_CLAUDE_MODEL`·`RD_REVIEW_CLAUDE_EFFORT`·`RD_REVIEW_EFFORT_OVERRIDE`·`RD_HEADLESS_CLAUDE_MODEL`·`RD_HEADLESS_CLAUDE_EFFORT` 환경 변수는 이제 아무 효과가 없습니다. CI·셸 설정에 이 값을 두었으면 `models.json` 으로 옮기십시오. `review-tools.json`·`model-strategy.json` 에 옛 모델·effort 키가 남아 있으면 적용하지 않고 옮길 칸을 알리는 경고를 냅니다. 작업 세션의 `RD_SESSION_MODEL`·`RD_SESSION_EFFORT` 와 `ralph_drain.sh --model`·`--effort` 는 그대로입니다. effort 값 `lowest`·`highest` 와 「낡은 Codex 모델」 알림, 작은 작업의 effort 하한, `claude --help` 확인이 없어졌습니다. `model_select.sh` 는 `show [review|session|subagent|headless]` 만 남았고, 설정은 파일을 직접 고치거나 `/review-config`·`/model-strategy` 로 고칩니다.
@@ -34,24 +44,6 @@ AI가 구현만 하는 게 아니라, 매 단계마다 review를 거쳐서 품�
 - **`/tpl update` 가 `미전파` 파일을 새로 만들지 않음**: 프로젝트에 `README.md` 같은 `미전파` 경로가 없어도 템플릿 사본을 넣지 않습니다(전에는 배포 저장소 소개문이 프로젝트 루트에 생겼습니다).
 - **M009 가 옛 요청서 인덱스에서 멈추지 않음**: `FUTURE_REQUESTS.md` 에 「## 파일 분리」 절이 없으면 배포본 절을 옮겨 넣습니다. 배포본 형태(「이 파일」 행에 `blocked` 서술)가 이미 있으면 서술을 더하지 않아 두 번 들어가지 않습니다.
 - **새 `CLAUDE.md` 목차 절의 끝 문장**: 「이 파일의 `## 프로젝트 규칙` 절(없으면 만든다)에 대체할 규칙을 이름으로 적는다」 로 바뀌었습니다. M013 이 목차 절을 붙인 프로젝트에 `## 프로젝트 규칙` 절이 없어도 문장이 맞습니다. 이미 목차 절이 있는 프로젝트의 문장은 바꾸지 않습니다.
-
-### 2026-12-02-153127
-
-- **superpowers 플러그인이 필요 없어짐**: 템플릿의 규칙·skill·사용 설명서가 superpowers 를 전제하지 않습니다. 항상 로드되는 `core.md` 의 「Workflow 우선순위」 에서 superpowers 를 부르는 문장과 「superpowers skill 을 부를 때의 규칙」 을 지웠고, 구현의 기본은 세션이 직접 구현하는 것입니다. 템플릿 밖에서 쓰지 않으면 플러그인을 꺼도 됩니다. `/fr do` 의 「설계 문답」 인계 문구는 brainstorming 없이 「코드를 읽은 뒤 설계 질문을 이 탭에서 사용자에게 직접 묻는다」 로 바뀌었고 기능은 같습니다.
-- **리뷰 종결을 막는 이의가 두 종류로 좁아짐**: 제품·워크플로 스크립트의 동작 결함(요청·AC·spec 과 다른 동작 포함)과 테스트가 실제 실수를 잡지 못하는 경우만 종결을 막습니다. `CURRENT_TASK.md` 정합, 변이 결과표·PR 본문·완료 보고·REQUEST 의 형식, 범위 밖의 기존 결함은 `메모:`·`제거:` 줄로만 적습니다. 변이 확인은 Author 가 필요할 때 쓰는 선택 수단입니다.
-- **드문 환경 지적은 첫 리뷰 턴부터 `범위 밖:` 줄로 적음**: 리뷰어는 첫 Reviewer 턴부터 드문 환경에서만 생기는 문제를 이의 대신 `범위 밖: <위치> — <내용> — <생기는 조건>` 줄로 적고, Author 는 고치지 않습니다. 6턴 뒤에 범위를 좁히던 `REVIEW_SCOPE_NARROW_AFTER` 는 없어졌습니다. 작업 마감 응답(발행 뒤)이 `범위 밖:` 목록을 보이고 FR 로 등록할지 한 번에 묻습니다. 무인 실행은 묻지 않고 완료 보고에 목록만 남깁니다.
-- **리뷰가 사용자를 부르는 경우가 둘로 줄어듦**: 턴 한도 기본값은 20(`REVIEW_TURN_LIMIT`), autopilot 은 50 그대로입니다. 이의가 남아도 Author 가 고치거나 코드·실행 근거로 반박해 Reviewer 가 받아들일 때까지 턴을 잇습니다. `awaiting-user` 는 요구사항·범위가 바뀌는 선택이 필요할 때와 턴 한도에 닿았을 때뿐이고, 결함인지 아닌지에 대한 이견은 사용자에게 넘기지 않습니다.
-- **마감 때 AI 가 FR 을 등록하지 않음**: 완료 보고 `## 정리 후보` 는 목록 하나이고, FR 등록은 사용자가 `/fr add` 로 고릅니다. `FR 등록: <slug>` 선택지와 `archive.sh` 의 「후속 FR 확인」 경고(`followup_check.sh`)가 없어졌습니다. `/fr do` 호출 세션도 후보를 목록으로만 보입니다.
-- **REQUEST review 를 spec/plan review 가 함께 함**: `full` 절차에서 REQUEST review 단계가 빠집니다. `prepare_review_pipeline.sh spec-plan` 의 Review Target 첫 줄이 `REQUEST.md` 이고, spec/plan review 종결 기록에 `request=` 해시가 붙습니다. `/implement-reviewed-plan`(full) 은 종결 뒤 REQUEST 가 바뀌었으면 재리뷰로 보냅니다. 상태 전이 `대기 중 → spec/plan 작성 중` 이 생겼고, `REQUEST review 대기` 는 옛 작업 호환으로만 남습니다.
-- **리뷰 턴 파일을 git 추적에서 뺌(M020)**: 새 리뷰 세션의 턴 파일(`rd-workflow-workspace/handoffs/review_pipeline/<세션>/turns/`)이 `git status`·커밋에 나오지 않습니다. `SESSION.md`·`CHECKPOINT.md`·`reviewer_runs.tsv`·측정 파일과 리뷰 요약 보고는 계속 커밋합니다. archive·`rd task list` 가 작업 worktree 를 지울 때 턴 파일을 기본 체크아웃의 같은 경로로 복사하고, 같은 경로에 다른 파일이 있거나 복사가 실패하면 worktree 를 지우지 않고 사유와 `cmp` 확인 명령을 보입니다. 갱신 뒤 할 일: 이미 추적 중인 턴 파일은 그대로 남습니다. 빼려면 `MIGRATIONS.md` M020 의 명령을 실행합니다. 작업 worktree 에서 갱신하면 그 worktree 를 `rd-turns-carry:` 이유로 잠그고 발행 순서를 안내합니다.
-- **skill 버전 대조를 세션 시작 안내로 바꿈**: skill 을 부를 때 버전 대조 명령을 먼저 실행하지 않고, 판이 맞지 않아도 skill 진행을 멈추지 않습니다. 세션 시작 hook 이 `.claude/skills/`·`~/.claude/skills/` 에 설치된 rd-workflow skill 의 판이 `rd-workflow/VERSION` 과 다르면 `[rd-workflow] skill 버전 불일치 — …` 안내와 설치 경로·판·해결 방법을 냅니다. `install_claude_skills.sh personal copy` 로 설치한 skill 폴더에는 `.rd-version` 파일이 생깁니다.
-- **대화형 `/autopilot` 의 마감이 발행 승인을 거침**: 작업 세션은 `rd publish request` 로 발행을 요청합니다. 종료 코드 0 이면 호출 세션의 허가를 기다려 `rd publish run` 을, 10 이면 사용자에게 한 번 묻고 `archive.sh` 를 실행합니다. 자동 기동한 호출 세션은 `rd publish watch` 를 띄우고 `rd publish next` 로 허가합니다. 전에는 마무리 선택지의 추천안을 자동으로 골라 승인 없이 `archive.sh` 를 불렀습니다.
-- **`/fr do` 줄기가 사용자에게 자기 탭에서 직접 물음**: 줄기 인계 파일에 「사용자에게 직접 묻는 질문」 절이 붙습니다. 줄기는 되돌리기 어려운 선택·외부 발행 승인(예: PR 리뷰 올리기)·설계 문답을 자기 탭의 선택 창으로 묻고, 선택지에 결정에 필요한 값을 모두 넣습니다. 호출 세션은 「`<줄기>` 탭에서 답을 기다립니다」 한 줄만 알리고, 답을 기다리는 탭에는 자동 압축(`/compact`)을 보내지 않습니다. 호출 세션에 보내는 질문은 호출 세션이 답할 수 있는 것(다른 줄기 소유 파일 수정, 발행 충돌, 되돌리기 쉬운 선택)으로 좁혀집니다.
-- **hook 가드가 macOS Apple Silicon 바이너리로 돎**: hook 입력 해석과 커밋 판정(`pre_commit_archive_gate`)을 Rust 바이너리(`rd-workflow/scripts/rd-core-bin/`, 소스 `rd-workflow/scripts/rd-core/`)가 맡습니다. Apple Silicon 에서는 판정이 같고 jq·python3 가 없어도 됩니다. 그 밖의 환경(Intel Mac·Linux)이거나 바이너리를 쓸 수 없으면 해당 가드가 꺼지고(도구 호출을 막지 않음) 세션마다 한 번 `[rd-core] hook 가드가 꺼졌습니다 — …` 또는 `[rd-core] 커밋 판정 가드가 꺼졌습니다 — …` 알림이 나옵니다. 템플릿 sync 때 `rd-workflow/scripts/hooks/_commit_scan.awk` 가 삭제 후보로 나옵니다. 남겨 두어도 어떤 스크립트도 부르지 않습니다.
-- **발행 큐의 다음 행동 판정을 바이너리가 맡음**: `rd publish` 의 다음 행동 문구는 같습니다. 바이너리를 쓸 수 없으면(Apple Silicon 이 아닌 환경 포함) 명령을 멈추지 않고 다음 행동 자리만 `다음 행동 판정 불가 — <사유>` 로 나옵니다. 상태 전이와 종료 코드는 그대로입니다. 이 문구를 본 뒤 할 일은 `rd-workflow/docs/guides/rd-core-contract.md` 「사용자가 할 일」 에 있습니다.
-- **FR 고르기·관계 판정이 빨라지고 `pick.py` 가 `pick.sh` 로 바뀜**: `/fr list`·`/fr pri`·autopilot 선택·`ralph_drain.sh`·`/fr do` 고르기의 출력은 같고, 명령마다 0.7~0.9초가 0.02~0.04초로 줄었습니다. `/fr do` 의 고르기 명령은 `bash rd-workflow/scripts/fr_do/pick.sh` 이고 `fr_do/pick.py` 는 지워집니다. 갱신 때 진행 중인 `/fr do` 회차가 옛 `do.md` 대로 `pick.py` 를 부르면 「파일 없음」 으로 멈춥니다. 진행 중인 회차가 없을 때 갱신하면 이 문제가 없습니다. 바이너리를 쓸 수 없는 환경에서는 `/fr list` 가 관계 판정 없이, `/fr pri` 가 의존 관계 없이 결과를 내고, `/fr do` 고르기와 autopilot 자동 선택은 사유를 보이고 멈춥니다.
-- **긴 커밋 명령의 커밋 판정이 빨라짐**: 긴 커밋 명령(예: 20KB 한국어 heredoc 본문)에서 아카이브 커밋 검사(`pre_commit_archive_gate`)가 48~79초 걸리던 것이 0.1초 안에 끝납니다. 판정 결과는 같습니다.
-- **자기 worktree 삭제 가드가 한글이 든 명령도 막음**: `echo x >메모.txt; trash <자기 worktree>` 처럼 한글이 든 명령에서도 자기 worktree 삭제를 막습니다. 해석기가 비정상 종료해 판정하지 못하면 명령을 통과시키고 `[guard] 자기 worktree 삭제 가드가 이 명령을 판정하지 못해 통과시켰습니다 — …` 알림을 냅니다. 전에는 조용히 통과했습니다.
 
 ## 전제 조건
 
@@ -201,7 +193,7 @@ WORKING_WITH_AI.md     ← 사용자 치트시트
 rd-workflow/
 ├── claude_skills/     ← 13개 AI 스킬
 ├── extensions/        ← 선택적 확장 (design-review, verify)
-├── config/            ← 설정 (workflow, review-tools, model-strategy, verification)
+├── config/            ← 설정 (workflow, review-tools, models, verification)
 ├── docs/              ← 가이드, 프롬프트, 매뉴얼
 └── scripts/           ← 검증 및 리뷰 파이프라인 스크립트
 rd-workflow-workspace/ ← 작업 산출물 (specs, plans, reports, backlog)
