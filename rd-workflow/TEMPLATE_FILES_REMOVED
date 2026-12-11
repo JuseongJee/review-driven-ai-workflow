@@ -145,6 +145,7 @@ rd-workflow/presets/react-web/README.md
 rd-workflow/presets/react-web/verification.json
 rd-workflow/scripts/_edit_provenance_common.sh
 rd-workflow/scripts/_smoke_common.sh
+rd-workflow/scripts/_tpl_changelog.py
 rd-workflow/scripts/adapter_gemini.sh
 rd-workflow/scripts/ai/adapter_claude.sh
 rd-workflow/scripts/ai/adapter_codex.sh
@@ -210,4 +211,5 @@ rd-workflow/scripts/test_check_root_settings_hook_registration.sh
 rd-workflow/scripts/test_docs_sync.sh
 rd-workflow/scripts/test_self_test_smoke.sh
 rd-workflow/scripts/test_smoke_common.sh
+rd-workflow/scripts/test_sync_template_changelog.sh
 rd-workflow/scripts/test_template_sync.sh
