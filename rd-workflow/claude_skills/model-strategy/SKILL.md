@@ -67,7 +67,7 @@ promote 가 띄우는 작업 세션의 모델·effort 는 `models.json` 의 `ses
 
 | 순서 | 모델 | effort |
 | --- | --- | --- |
-| 1 | `RD_SESSION_MODEL` (`/fr do` 가 줄기마다 넘김) | `RD_SESSION_EFFORT` |
+| 1 | `RD_SESSION_MODEL` (promote 를 부르는 세션이 `rd-workflow/docs/flows/PROMOTE.md` 「작업 세션 모델 기준」 으로 정해 넘김) | `RD_SESSION_EFFORT` |
 | 2 | `models.json` `session.claude.model` | `models.json` `session.claude.effort` |
 | 3 | 현재 세션 상속 | 현재 세션 상속 |
 | 4 | 미지정 | 미지정 |
@@ -78,7 +78,7 @@ promote 가 띄우는 작업 세션의 모델·effort 는 `models.json` 의 `ses
 
 `session_launch.sh` 가 `CLAUDE_CODE_SESSION_ID` 로 transcript
 (`~/.claude/projects/*/<세션 id>.jsonl`)를 찾아 마지막 유효 `message.model` 을 쓴다.
-설정 파일이 없어도 작업 탭이 부모와 같은 모델로 뜹니다.
+모델을 넘기지 않았고 설정 칸도 비어 있을 때만 상속합니다.
 
 transcript 의 `message.model` 은 기본값이 아니라 실제 응답 모델의 기록이고 `/model` 변경도 따라옵니다. subagent 응답은 부모 transcript 에 기록되지 않으므로 모델이 섞이지 않습니다. 그래서 셸에서 상속값을 판정할 수 있습니다.
 
@@ -105,7 +105,7 @@ effort 상속도 같은 transcript 를 읽습니다. `type` 이 `assistant` 인 
 | 단계 | 추천 모델 | 근거 | 제어 방식 | 위험 포인트 |
 |------|----------|------|-----------|------------|
 | orchestration | opus | 워크플로 판단, 규칙 준수 | advisory | - |
-| design | opus | 창의적 설계 판단 필요 | advisory | Sonnet은 얕은 대안 |
+| design | opus. 설계가 열려 있고 틀리면 다시 만드는 비용이 크면 fable(`PROMOTE.md` 「작업 세션 모델 기준」) | 창의적 설계 판단 필요 | advisory | Sonnet은 얕은 대안 |
 | spec | sonnet | 설계 완료 후 구조화 | advisory | 설계 문답 품질 의존 |
 | plan | sonnet | spec → task 분해 | advisory | task 경계 품질 차이 가능 |
 | review_author | sonnet | 피드백 반영/수정 | advisory | Reviewer 잘못된 지적 무비판 수용 가능 |

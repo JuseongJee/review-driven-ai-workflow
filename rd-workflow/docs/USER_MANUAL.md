@@ -269,8 +269,8 @@ Notion/Confluence 등에 기획서가 있을 때:
 | `/fr add 내용` | FR 등록 |
 | `/fr list` | 활성 항목 목록 (우선순위 순) |
 | `/fr pri` | AI가 우선순위 평가 후 즉시 반영 |
-| `/fr groom [제목들]` | idea 항목을 검증해 validated·parked·dropped 로 정리 (제목 없으면 idea 전부). `fr-groom` skill 을 부르며, 이 경로에서는 effort 만 높아집니다 |
-| `/fr-groom [제목들]` | 위와 같은 groom 을 skill 에 정한 모델·effort(기본 Fable·high)로 돌립니다. 대상 FR 전부의 판정 권장표를 한 번에 보이고, 한 번의 답으로 기록·상태 반영까지 합니다 |
+| `/fr groom [--ask] [제목들]` | idea 항목을 검증해 권장 판정(validated·parked·dropped)대로 자동 정리 (제목 없으면 idea 전부). 사용자 판단이 필요한 항목만 묻고, `--ask` 를 주면 반영 전에 권장표 전체를 확인받습니다. `fr-groom` skill 을 부르며, 이 경로에서는 effort 만 높아집니다 |
+| `/fr-groom [--ask] [제목들]` | 위와 같은 groom 을 skill 에 정한 모델·effort(기본 Fable·high)로 돌립니다. 대상 FR 전부의 판정 권장표를 한 번에 보이고 기록·상태 반영까지 합니다 |
 | `/fr archive` | done/dropped 항목 인덱스에서 일괄 삭제 |
 | `/fr park <제목>` | 항목을 parked로 이동 (재평가 조건 입력) |
 | `/fr status <제목> <상태>` | 항목 상태 변경 (모든 전이 방향 지원) |
@@ -364,9 +364,9 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
 | `defect_report_upstream` | rd-workflow 인프라 결함 보고서를 보낼 대상 저장소. `owner/repo`(github.com) 또는 `host/owner/repo`. 업그레이드 시 배포 URL에서 자동으로 채워지며, **이미 값이 있으면 덮어쓰지 않습니다**. 정본 저장소로 직접 보내려면 여기에 미리 적어 두면 업그레이드 후에도 유지됩니다 | `""` (미설정 — 전달 보류) |
 | `default_branch` | lifecycle·diff review 기준 기본 브랜치. 빈 값이면 자동 검출 (origin/HEAD → main/master 유일 매치). 검출 실패·모호 시 이 키 설정을 안내하는 에러 출력 | `""` / `"main"` / `"trunk"` |
 | `review_input_warn_lines` | diff review 준비 때 변경 행 수(추가+삭제)가 이 값을 넘으면 경고. 세션 생성은 막지 않음. `0` 은 끔, 정수가 아니면 기본값 | `8000` / `0` |
-| `default_execution_mode` | 기본 실행 모드. **기본값은 `"semi-auto"`** — 배포본의 `workflow.json` 이 이 값을 담고 있고, 파일이나 키가 없어도 `semi-auto` 로 판정합니다. **단계마다 확인받는 종전 동작으로 되돌리려면 이 키에 `"manual"` 을 적습니다.** 값을 판정할 수 없으면(파싱 실패·허용되지 않는 값 등) `manual` 로 떨어지며 경고가 표시됩니다. 세션 지시("이번엔 수동으로")가 이 값보다 우선합니다. 상세 판정 규칙은 `rd-workflow/docs/flows/AUTONOMY.md` | `"semi-auto"`(기본) / `"manual"` |
-| `publish_approval` | 리뷰·봉인을 마친 작업의 발행 승인 주체. `caller`(기본 — 호출 세션이 있으면 호출 세션이 허가, 없으면 사용자에게 물음) / `user`(언제나 사용자에게 물음) / `auto`(프로젝트가 발행을 미리 승인 — 호출 세션이 없어도 묻지 않고 `archive.sh --auto-publish` 로 발행하고 결과를 보고). `auto` 는 기본 브랜치에 커밋해 push 해야 인정되며(작업 브랜치에서만 켜면 경고 뒤 기본 브랜치 값), 이의를 덮은 종결·검증 안 된 마커·리뷰가 보지 않은 미push 커밋·우회 옵션이 있으면 지금처럼 묻습니다. 허용 밖 값은 `user`. 정본: `rd-workflow/docs/flows/AUTONOMY.md` 「종결 마커(seal)와 발행 승인」 | `"caller"`(기본) / `"user"` / `"auto"` |
-| `team_publish` | overlay 작업의 팀 저장소 반영 방식. `mode`: `pr`(기본 — 팀 브랜치 push + PR, merge 뒤 발행) / `push`(대상 브랜치에 직접 push, 사용자 승인 뒤 `--approve-push`) / `manual`(반영하지 않음, 종전 방식). `base`: PR·push 대상 브랜치(빈 값이면 GitHub 기본 브랜치). `branch_prefix`: 팀 브랜치 접두어. `light`: `pr`(반영 대상 submodule 을 바꾼 `light` 를 `standard` 로 상향) / `merge`. `submodules.<경로>` 로 submodule 별 덮어쓰기. 키가 없으면 기본값으로 동작하고 첫 실행 때 안내합니다. 이전 방식으로 두려면 `mode` 를 `manual` 로 적습니다. 흐름은 `rd-workflow/docs/flows/WORKFLOW.md` 「`PR 검토 중` — 팀 저장소 반영」 | `"pr"`(기본) / `"push"` / `"manual"` |
+| `default_execution_mode` | 기본 실행 모드. **기본값은 `"semi-auto"`** — 배포본의 `workflow.json` 이 이 값을 담고 있고, 파일이나 키가 없어도 `semi-auto` 로 판정합니다. **단계마다 확인받는 종전 동작으로 되돌리려면 이 키에 `"manual"` 을 적습니다.** 값을 판정할 수 없으면(파싱 실패·허용되지 않는 값 등) `manual` 로 떨어지며 경고가 표시됩니다. 세션 지시("이번엔 수동으로")가 이 값보다 우선합니다. 상세 판정 규칙은 `rd-workflow/docs/flows/EXECUTION_MODE.md` | `"semi-auto"`(기본) / `"manual"` |
+| `publish_approval` | 리뷰·봉인을 마친 작업의 발행 승인 주체. `caller`(기본 — 호출 세션이 있으면 호출 세션이 허가, 없으면 사용자에게 물음) / `user`(언제나 사용자에게 물음) / `auto`(프로젝트가 발행을 미리 승인 — 호출 세션이 없어도 묻지 않고 `archive.sh --auto-publish` 로 발행하고 결과를 보고). `auto` 는 기본 브랜치에 커밋해 push 해야 인정되며(작업 브랜치에서만 켜면 경고 뒤 기본 브랜치 값), 이의를 덮은 종결·검증 안 된 마커·리뷰가 보지 않은 미push 커밋·우회 옵션이 있으면 지금처럼 묻습니다. 허용 밖 값은 `user`. 정본: `rd-workflow/docs/flows/PUBLISH.md` | `"caller"`(기본) / `"user"` / `"auto"` |
+| `team_publish` | overlay 작업의 팀 저장소 반영 방식. `mode`: `pr`(기본 — 팀 브랜치 push + PR, merge 뒤 발행) / `push`(대상 브랜치에 직접 push, 사용자 승인 뒤 `--approve-push`) / `manual`(반영하지 않음, 종전 방식). `base`: PR·push 대상 브랜치(빈 값이면 GitHub 기본 브랜치). `branch_prefix`: 팀 브랜치 접두어. `light`: `pr`(반영 대상 submodule 을 바꾼 `light` 를 `standard` 로 상향) / `merge`. `submodules.<경로>` 로 submodule 별 덮어쓰기. 키가 없으면 기본값으로 동작하고 첫 실행 때 안내합니다. 이전 방식으로 두려면 `mode` 를 `manual` 로 적습니다. 흐름은 `rd-workflow/docs/flows/TEAM_PR.md` 「`PR 검토 중` — 팀 저장소 반영」 | `"pr"`(기본) / `"push"` / `"manual"` |
 
 ### 7.2 review-tools.json · models.json
 
@@ -414,7 +414,8 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
 - 옛 키(`review-tools.json` 의 `tools.claude.model`·`tools.codex.reasoning_effort`·`tools.codex.small_task_reasoning_effort`·`overrides.<종류>.tools.codex.reasoning_effort`)는 읽지 않습니다. 남아 있으면 리뷰 턴이 `models.json` 의 어느 칸으로 옮길지 알리는 경고를 냅니다.
 - 무인 세션 칸 `headless.claude.model`·`headless.claude.effort` 는 `/fr do --headless`·`autopilot_headless.sh` 가 띄우는 `claude -p` 세션의 모델과 effort 입니다. `ralph_drain.sh` 의 `--model`·`--effort` 플래그가 이 칸을 이깁니다.
 - 세션 칸 `session.claude.model`·`session.claude.effort` 는 promote 가 띄우는 작업 세션의 모델과 effort 입니다. 예시 파일의 두 값은 `null` 입니다.
-- 세션 칸이 비어 있으면 작업 세션은 부모 세션을 따라갑니다. 한 번만 바꾸는 환경 변수 `RD_SESSION_MODEL`·`RD_SESSION_EFFORT` 가 세션 칸을 이깁니다(`/fr do` 가 줄기마다 값을 넘길 때 씁니다).
+- 모델 칸이 비어 있으면 작업을 띄우는 AI 세션이 작업마다 모델을 정합니다. 설계가 열려 있고 틀리면 다시 만드는 비용이 큰 작업만 `fable`, 나머지는 `opus` 이고, 시작 보고에 모델과 이유를 적습니다. 다른 모델을 원하면 「이 작업은 opus 로」 처럼 말하면 됩니다. 기준은 `rd-workflow/docs/flows/PROMOTE.md` 「작업 세션 모델 기준」 입니다.
+- effort 칸이 비어 있거나 promote 를 직접 실행해 값을 넘기지 않으면 부모 세션을 따라갑니다. 한 번만 바꾸는 환경 변수 `RD_SESSION_MODEL`·`RD_SESSION_EFFORT` 가 세션 칸을 이깁니다. 대화형 `/fr do` 는 세션 칸과 상관없이 줄기마다 두 값을 넘깁니다.
 - 값을 넘기지 않으려면 `default` 를 적습니다. 이때는 부모 세션도 따라가지 않고 CLI 기본값으로 뜹니다.
 - 구현 subagent 칸 `subagent.claude.model`·`subagent.claude.effort` 는 implement-reviewed-plan·autopilot 이 subagent 를 띄울 때 Agent 도구에 넘기는 모델과 effort 입니다. 예시 파일의 두 값은 `null` 입니다. 비어 있으면 모델은 `sonnet` 이고 effort 는 넘기지 않습니다.
 - 바꾸려면 `models.json` 의 칸을 직접 고치거나 `/review-config`(리뷰어)·`/model-strategy`(subagent)를 실행합니다.

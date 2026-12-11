@@ -46,14 +46,14 @@ Codex·Claude 가 아닌 도구(`adapter-interface.md` 로 추가한 어댑터)�
 
 ## models.json
 
-단계(리뷰어·무인 세션·작업 세션·구현 subagent)별 모델과 추론 깊이(effort)를 이 파일 하나에서 정합니다. `rd-workflow/config/models.json.example` 을 `rd-workflow/config/models.json` 으로 복사해 만들거나 직접 씁니다. 경로는 `RD_MODELS_CONFIG` 환경 변수로 바꿀 수 있습니다(상대 경로는 체크아웃 루트 기준).
+단계(리뷰어·무인 세션·작업 세션·구현 subagent·판정 턴)별 모델과 추론 깊이(effort)를 이 파일 하나에서 정합니다. `rd-workflow/config/models.json.example` 을 `rd-workflow/config/models.json` 으로 복사해 만들거나 직접 씁니다. 경로는 `RD_MODELS_CONFIG` 환경 변수로 바꿀 수 있습니다(상대 경로는 체크아웃 루트 기준).
 
 칸마다 그 칸의 값을 쓰고, 비어 있으면 그 단계의 기본값입니다. 이 규칙의 예외는 셋입니다: 작업 세션의 환경 변수 `RD_SESSION_*`, 무인 엔진 `ralph_drain.sh` 의 `--model`·`--effort` 플래그, 작업 세션의 부모 세션 상속.
 
-지금 값은 아래 명령으로 봅니다. 단계를 주지 않으면 네 단계를 모두 보입니다. 잘못된 값·옛 키 경고는 stderr 로 나옵니다.
+지금 값은 아래 명령으로 봅니다. 단계를 주지 않으면 다섯 단계를 모두 보입니다. 잘못된 값·옛 키 경고는 stderr 로 나옵니다.
 
 ```
-bash rd-workflow/scripts/model_select.sh show [review [<리뷰 종류>] | headless | session | subagent]
+bash rd-workflow/scripts/model_select.sh show [review [<리뷰 종류>] | headless | session | subagent | judge]
 ```
 
 바꿀 때는 파일을 직접 고친 뒤 위 명령으로 확인합니다(`/review-config`·`/model-strategy` 가 대신 고쳐 줍니다). 예전의 `model_select.sh set`·`set-legacy`·`apply`·`headless`·`subagent`·`keep-codex-model` 명령은 없어졌습니다.
@@ -76,6 +76,8 @@ bash rd-workflow/scripts/model_select.sh show [review [<리뷰 종류>] | headle
 - 허용값 밖의 값(숫자·빈 문자열·`Opus` 처럼 대문자가 섞인 이름·`lowest` 등)은 경고하고 비어 있는 것으로 봅니다.
 - 파일이 JSON 객체 하나가 아니거나 `review`·`review.<도구>` 가 객체가 아니면 경고하고 그 도구의 모델·effort 를 넘기지 않습니다. `review.codex.review_types` 만 객체가 아니면 그 칸만 비어 있는 것으로 봅니다.
 - jq 가 없으면 `models.json`·`review-tools.json` 을 쓰지 않고 모델·effort 를 넘기지 않습니다.
+- 배포 예시(`models.json.example`)의 `review.codex.model` 은 고정 이름 `gpt-6.1-sol` 입니다. gpt-6.2-sol 은 불확실한 지적을 많이 내 리뷰 턴을 늘린다는 관찰이 있어 한 단계 아래 모델로 고정했습니다. 예시를 복사해 만든 `models.json` 만 이 값을 쓰고, 이미 있는 `models.json` 은 템플릿 갱신이 덮지 않습니다.
+- 고정 이름이므로 Codex 기본 모델이 올라가도 이 값은 따라가지 않고, 낡았다고 알리지도 않습니다. 새 모델로 옮기려면 이 칸을 손으로 고칩니다(계열 이름 `sol` 이면 늘 최신, 칸을 지우면 `~/.codex/config.toml` 의 모델). Codex 가 `gpt-6.1-sol` 을 더는 받지 않으면 리뷰 턴이 모델 거부로 실패하므로 그때도 이 칸을 고칩니다.
 
 Codex effort 는 아래 칸 가운데 처음 값이 있는 칸을 씁니다.
 
@@ -131,6 +133,33 @@ Claude 모델  : review.claude.model → 미전달(CLI 기본값)
 
 spec-plan-review 의 codex effort override(high)는 2026-09-30 실측 재평가 후 원복했습니다. override 이후 spec-plan 의 리뷰어 턴 중앙값이 2→4로 늘어 대조 리뷰 종류(request 2→3)보다 컸고, diff review 이월 결함 비교(2/10 vs 2/10)로는 비열등을 입증하지 못했습니다. 다시 적용하려면 `models.json` 에 `review.codex.review_types.spec-plan-review.effort` 를 추가합니다. 근거: `rd-workflow-workspace/reports/2026-09-30-review-effort-and-turn-cap-analysis.md`
 
+### 판정 칸 (`judge`)
+
+리뷰의 판정 턴(`rd-workflow/docs/flows/FILE_BASED_REVIEW_PIPELINE.md` 「판정 턴」)이 쓸 도구·모델의 후보 목록입니다.
+
+```json
+"judge": {
+  "enabled": true,
+  "candidates": [
+    { "tool": "claude", "model": "fable", "effort": null }
+  ]
+}
+```
+
+| 경우 | 동작 |
+|---|---|
+| `judge` 칸이 없음, `models.json` 이 없음, jq 가 없음 | 켬. 내장 후보 하나: `claude`(모델·effort 를 넘기지 않음) |
+| `judge.enabled` 가 `false` | 끔 |
+| `judge.candidates` 가 빈 배열 | 끔 |
+| `judge.candidates` 가 없고 `enabled` 가 `true` 이거나 없음 | 켬. 내장 후보 |
+| `judge` 가 객체가 아니거나 `candidates` 가 배열이 아님 | 경고하고 내장 후보로 켬 |
+
+- 후보의 `tool` 은 `claude`·`codex` 입니다. `model`·`effort` 의 허용값은 리뷰어 칸과 같습니다(Codex 는 계열 이름이나 고정 이름, Claude 는 별칭이나 고정 이름, `default` 나 `null` 은 넘기지 않음). 허용값 밖의 후보는 경고하고 뺍니다. 쓸 수 있는 후보가 하나도 남지 않으면 경고하고 내장 후보를 씁니다.
+- 후보가 여럿이면 세션의 첫 판정 때 하나를 무작위로 뽑고, 그 뒤로는 그 세션에서 가장 최근에 성공한 판정의 후보를 씁니다. 어댑터나 바이너리가 없는 후보, 모델 목록에서 찾지 못한 Codex 계열 후보는 뽑지 않습니다. 찾지 못한 계열을 다른 모델로 대신 실행하지 않습니다.
+- gpt-6.2-sol 과 gpt-6.2-astra(2026-12-11 기준 계열 이름 `sol`·`astra` 가 가리키는 모델)는 판정 후보로 권하지 않습니다. 판정자가 리뷰어와 같은 성향이면 판정 턴을 두는 뜻이 없습니다. 2026-12-11 사전 시험(지적 30건씩)에서 gpt-6.2-astra 는 리뷰어 쪽 판정 26건·`알려진 한계` 1건, gpt-6.2-sol 은 23건·0건이었고, Claude Fable 은 20건·6건, Claude Opus 는 13건·4건이었습니다. 스크립트가 모델 이름으로 후보를 막지는 않습니다.
+- `bash rd-workflow/scripts/model_select.sh show judge` 는 켬·끔과 출처(파일 경로 또는 내장 기본값), 후보별 도구·모델·effort 를 보입니다. Codex 계열 후보는 해석한 모델 이름을 함께 보이고, 해석하지 못하면 줄 끝에 `(사용할 수 없음: …)` 을 붙입니다. 어댑터와 바이너리가 있는지는 판정을 부를 때 확인합니다.
+- 고치려면 `/review-config setup` 의 판정 턴 질문에서 고르거나, 「판정 턴 꺼줘」·「판정 후보를 claude opus 로 바꿔줘」 처럼 `/review-config` 에 한 칸만 바꾸라고 말합니다. 파일을 직접 고쳐도 됩니다. 끄기는 `judge.enabled: false` 로 써서 후보 목록을 남깁니다.
+
 ### 무인 세션 칸 (`headless.claude`)
 
 `/fr do --headless`(`ralph_drain.sh`)와 `autopilot_headless.sh` 가 띄우는 `claude -p` 세션의 `--model`·`--effort` 입니다.
@@ -155,7 +184,7 @@ promote 가 작업 탭(herdr·herdr app·Orca)에 띄우는 Claude 작업 세션
 
 칸마다 아래 순서에서 처음 값이 있는 것을 씁니다.
 
-1. 환경 변수 `RD_SESSION_MODEL`·`RD_SESSION_EFFORT`. promote 를 부르는 쪽이 이번 기동에만 줍니다. 대화형 `/fr do` 는 줄기마다 정한 값을 이 변수로 넘깁니다(`claude_skills/fr/do.md` 「1. 고르기와 착수 보고 표」 7단계).
+1. 환경 변수 `RD_SESSION_MODEL`·`RD_SESSION_EFFORT`. promote 를 부르는 쪽이 이번 기동에만 줍니다. 대화형 `/fr do` 는 줄기마다 정한 값을 이 변수로 넘깁니다(`claude_skills/fr/do.md` 「1. 고르기와 착수 보고 표」 7단계). 작업을 하나씩 띄우는 절차는 `session.claude.model` 이 비어 있을 때만 모델을 정해 넘깁니다(`docs/flows/PROMOTE.md` 「작업 세션 모델 기준」).
 2. `models.json` 의 `session.claude.<칸>`.
 3. 부모 세션의 값. promote 를 부른 Claude 세션의 transcript 에서 마지막으로 기록된 모델·effort 를 읽습니다.
 4. 아무것도 없으면 넘기지 않습니다(CLI 기본값).

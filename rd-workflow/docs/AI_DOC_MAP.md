@@ -39,7 +39,25 @@
 - review 세션에 그대로 붙여 넣는 검토 기준
 
 `flows/WORKFLOW.md`
-- 작업 분기와 권장 순서 요약
+- 위험 등급 판정·등급별 절차·기본 분기. 머리의 상황 색인으로 필요한 절과 문서를 찾아 읽음
+
+`flows/PROMOTE.md`
+- promote 단계: 문서 이관·세션 기동(작업 세션 모델 기준)·대상 선택·`--no-worktree` 마감·취소
+
+`flows/LIGHT.md`
+- `light` 등급 체크리스트와 light 줄기 체크리스트
+
+`flows/AUTONOMY.md`
+- 자율 실행 공용 규칙(멈추지 않기·중단 조건·skill 호출 권한)
+
+`flows/EXECUTION_MODE.md`
+- 기본 실행 모드(`manual`·`semi-auto`) 판정 규칙
+
+`flows/PUBLISH.md`
+- seal 뒤 발행 승인과 순서(`아카이브 보류` 포함). 머리의 상황 색인으로 필요한 절만 찾아 읽음
+
+`flows/TEAM_PR.md`
+- 팀 저장소 PR 반영(`PR 검토 중`)과 직접 설치 PR 발행(`archive_publish: pr`)
 
 `flows/FILE_BASED_REVIEW_PIPELINE.md`
 - review 세션을 만들고 이어가는 규칙
