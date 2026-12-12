@@ -62,7 +62,7 @@ spec/plan 작성 → spec/plan review(REQUEST 포함)까지 끌고 갑니다. �
   - "standard 로 보고 바로 구현해줘"
   - "이거 작은 수정이니 바로 처리해줘"
 - **should-NOT-trigger**
-  - "이거 큰 작업 같은데 어떻게 할까" → `workflow-router` / `request-to-reviewed-plan` (규모가 큼 — 모호하면 한 단계 위 등급)
+  - "이거 큰 작업 같은데 어떻게 할까" → `workflow-router` / `request-to-reviewed-plan` (규모가 큼 — 모호하면 낮은 등급)
   - "리뷰 끝난 plan대로 구현해" → `implement-reviewed-plan`
   - "이거 나중에 하게 기록만 해둬" → `fr`
 
@@ -123,6 +123,6 @@ future request(backlog) 관리입니다 — 등록·목록·우선순위·아카
 
 ## 알려진 경계 모호성
 
-- **request-to-reviewed-plan ↔ small-task-implement**: 등급으로 갈립니다 — `full` 은 request-to-reviewed-plan, `standard` 는 small-task-implement. 모호하면 한 단계 위 등급이며 `workflow-router`로 보냅니다.
+- **request-to-reviewed-plan ↔ small-task-implement**: 등급으로 갈립니다 — `full` 은 request-to-reviewed-plan, `standard` 는 small-task-implement. 모호하면 낮은 등급이며 `workflow-router`로 보냅니다.
 - **implement-reviewed-plan ↔ request-to-reviewed-plan**: reviewed plan 존재 여부로 갈립니다. plan이 아직 없으면 r2rp가 먼저입니다.
 - **final-diff-review ↔ code-review ↔ review**: 위 final-diff-review 항목의 경계 주의 참고.

@@ -101,17 +101,17 @@ AI가 필요한 파일을 가져와서 프로젝트 구조에 맞게 배치합�
 
 ## 워크플로
 
-모든 작업은 위험 등급(`light` / `standard` / `full`) 에 따라 절차가 달라집니다. 등급은 AI 가 `rd-workflow/docs/flows/WORKFLOW.md` 위험 등급 절의 신호표로 판정해 시작 보고를 내고, 하향은 사용자만 합니다.
+모든 작업은 위험 등급(`light` / `standard` / `full`) 에 따라 절차가 달라집니다. 등급은 AI 가 `rd-workflow/docs/flows/WORKFLOW.md` 위험 등급 절의 신호표로 판정해 시작 보고를 냅니다. 판정이 모호하면 낮은 등급입니다. 배포·삭제·발송처럼 git 밖에 남는 실행은 등급과 별개로 실행 직전에 확인받습니다.
 
-### `full` (새 기능, 인터페이스·인프라 동작 변경)
+### `full` (방향이 틀리면 며칠을 버리는 새 기능·구조 변경, 데이터 형식·공개 인터페이스 변경)
 
 FR 자동 등록 → REQUEST 작성 → spec → plan → spec/plan review(REQUEST 포함) → 구현 → 검증 → diff review
 
-### `standard` (국소 동작 변경)
+### `standard` (git 으로 되돌릴 수 있는 새 기능·동작 변경, 워크플로 인프라 동작 변경)
 
 promote → 축약 REQUEST → 구현 → 검증 → 재분류 → diff review → 아카이브
 
-### `light` (문구·주석·포맷)
+### `light` (문구·주석·포맷, 금방 다시 만들 수 있는 작은 동작 변경)
 
 구현 → 검증 → 재분류 → 기본 브랜치 커밋 1회 (+ `reports/tier-log.md` 행)
 
