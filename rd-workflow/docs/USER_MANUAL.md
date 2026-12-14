@@ -13,10 +13,9 @@ Claude Code + Codex 기반 리뷰 주도 AI 개발 워크플로 템플릿의 전
 5. [스킬 레퍼런스](#5-스킬-레퍼런스)
 6. [리뷰 파이프라인](#6-리뷰-파이프라인)
 7. [설정 파일](#7-설정-파일)
-8. [확장 기능 (Extensions)](#8-확장-기능-extensions)
-9. [스크립트 레퍼런스](#9-스크립트-레퍼런스)
-10. [디렉토리 구조](#10-디렉토리-구조)
-11. [트러블슈팅](#11-트러블슈팅)
+8. [스크립트 레퍼런스](#8-스크립트-레퍼런스)
+9. [디렉토리 구조](#9-디렉토리-구조)
+10. [트러블슈팅](#10-트러블슈팅)
 
 ---
 
@@ -63,7 +62,7 @@ AI가 `rd-workflow/docs/guides/setup_with_claude.md` 절차를 따릅니다:
 3. 검증 스크립트 설정 (`rd-workflow/scripts/test.sh`, `lint.sh`, `typecheck.sh`, `build.sh`)
 4. 스킬 설치 (`rd-workflow/scripts/install_claude_skills.sh`)
 5. 리뷰 도구 감지 (Codex 설치 여부 확인 + 안내)
-6. (선택) 확장 기능 설치, PROJECT_CONTEXT review
+6. (선택) PROJECT_CONTEXT review
 
 ### 2.2 필수 설정 파일
 
@@ -245,6 +244,7 @@ Notion/Confluence 등에 기획서가 있을 때:
 | **workflow-router** | 내부 자동 호출 | 현재 상태에 맞는 다음 스킬 추천 |
 | **request-to-reviewed-plan** | `"request-to-reviewed-plan으로 진행"` | REQUEST → spec → plan → 리뷰 (큰 작업 전체 흐름) |
 | **brainstorming** | `"brainstorming 으로 설계부터 같이 정해줘"` | 무엇을·왜가 덜 정해진 요청의 설계 문답. `full` spec 전에 `request-to-reviewed-plan` 이 부르고, 결과는 그 spec 이 됨. 자율 진행 중에는 쓰지 않음 |
+| **goal-loop** | `"목표 루프: <주제>"` | 완료 기준(검증 명령과 기대 결과)을 한 번 문답으로 잠근 뒤, 기준이 찰 때까지 FR 발굴 → groom → `/fr do` 를 되풀이. 결과는 루프 브랜치 `goal/<이름>` 에만 병합·push 하고 기본 브랜치는 바꾸지 않음. 터미널 herdr 전용 |
 | **small-task-implement** | `"standard 로 구현해줘"` | `standard` 등급 구현 |
 | **implement-reviewed-plan** | `"구현 시작해줘"` | 리뷰된 plan 기반 구현 |
 | **final-diff-review** | `"diff review 해줘"` | 최종 코드 리뷰 (`standard`·`full` 의 마지막 단계) |
@@ -372,18 +372,16 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
 
 리뷰 설정은 두 파일로 나뉩니다. `/review-config setup` 스킬로 두 파일을 함께 대화형으로 설정할 수 있습니다.
 
-- `review-tools.json`: 리뷰 도구 우선순위, 실행 파일 경로(`bin`), Claude self-review 정책, 리뷰 종류별 우선순위.
-- `models.json`: Claude·Codex 리뷰어의 모델과 추론 깊이(effort).
+- `review-tools.json`: 리뷰 도구 우선순위, 실행 파일 경로(`bin`), 자기 리뷰(self-review) 정책, 리뷰 종류별 우선순위. 작업 중인 AI 와 같은 계열의 도구는 후보에서 빠지고 남은 도구가 번갈아 리뷰합니다(`rd-workflow/docs/flows/FILE_BASED_REVIEW_PIPELINE.md` 「리뷰어 선택과 순환」).
+- `models.json`: Claude·Codex·agy 리뷰어의 모델과 추론 깊이(effort), 리뷰 종류·등급·diff 크기·내용별 규칙(`rules`).
 
 ```json
 {
-  "default_priority": ["codex", "claude"],
+  "default_priority": ["codex", "agy", "claude"],
   "tools": {
     "codex": { "bin": "codex" },
+    "agy": { "bin": "agy" },
     "claude": { "bin": "claude", "self_review_policy": "block" }
-  },
-  "overrides": {
-    "diff-review": { "priority": ["codex"] }
   }
 }
 ```
@@ -427,48 +425,11 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
 
 워크플로 단계별 AI 모델 추천을 보고 구현 subagent 의 모델·effort 를 고르려면 `"model strategy 설정해줘"` 또는 `/model-strategy` 스킬로 대화형 위저드를 실행합니다. 위저드는 선택을 `models.json` 의 `subagent.claude.model`·`subagent.claude.effort` 에 씁니다.
 
-### 7.4 verification.json
-
-런타임 검증(verify extension) 도구 설정. Lighthouse, Playwright, axe 등.
-
 ---
 
-## 8. 확장 기능 (Extensions)
+## 8. 스크립트 레퍼런스
 
-기본 워크플로에 추가할 수 있는 선택적 기능입니다.
-
-### 8.1 design-review
-
-UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
-
-- spec/plan review 통과 후, 구현 전에 실행
-- 디자인 참고 자료(Figma, 스크린샷 등) 확인
-- AI 체크리스트: 일관성, 누락, 반응형, 다중 surface
-- CURRENT_TASK.md에 `Design Review: approved / revision-requested` 기록
-
-### 8.2 verify
-
-코드 리뷰를 넘어선 런타임 품질 검증.
-
-- 구현 + 기본 검증 후, diff review 전에 실행
-- `rd-workflow/config/verification.json`에서 도구 설정 (Lighthouse, Playwright, axe 등)
-- 결과를 review pipeline으로 평가 → 개선 → 재실행 반복
-- CURRENT_TASK.md에 `Verify: passed / in-progress` 기록
-
-### 8.3 설치 방법
-
-```
-"design-review extension 설치해줘"
-"verify extension 설치해줘"
-```
-
-설치 상태는 `rd-workflow/config/extensions.json`에 기록됩니다.
-
----
-
-## 9. 스크립트 레퍼런스
-
-### 9.1 검증 스크립트 (프로젝트별 수정 필수)
+### 8.1 검증 스크립트 (프로젝트별 수정 필수)
 
 | 스크립트 | 용도 | 예시 |
 |---------|------|------|
@@ -479,7 +440,7 @@ UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
 
 > 설치 직후에는 placeholder입니다. 프로젝트에 맞게 실제 명령을 채워야 합니다.
 
-### 9.2 리뷰 파이프라인 스크립트
+### 8.2 리뷰 파이프라인 스크립트
 
 | 스크립트 | 용도 |
 |---------|------|
@@ -487,7 +448,7 @@ UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
 | `rd-workflow/scripts/run_review_turn.sh <session-path>` | 리뷰 턴 한 회 실행 |
 | `rd-workflow/scripts/review_common.sh` | 공통 함수 (직접 실행 안 함) |
 
-### 9.3 기타 스크립트
+### 8.3 기타 스크립트
 
 | 스크립트 | 용도 |
 |---------|------|
@@ -499,7 +460,7 @@ UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
 
 ---
 
-## 10. 디렉토리 구조
+## 9. 디렉토리 구조
 
 ```
 프로젝트 루트/
@@ -514,9 +475,7 @@ UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
     ├── config/                  # 설정 파일
     │   ├── workflow.json            # 워크플로 설정
     │   ├── review-tools.json        # 리뷰 도구 설정
-    │   ├── models.json              # 모델·effort 설정(리뷰·무인 세션·작업 세션·구현 subagent)
-    │   ├── verification.json        # 런타임 검증 도구
-    │   └── extensions.json          # 확장 기능 상태
+    │   └── models.json              # 모델·effort 설정(리뷰·무인 세션·작업 세션·구현 subagent)
     │
     ├── claude_skills/           # AI 스킬 (SKILL.md)
     │   ├── workflow-router/         # 다음 단계 추천
@@ -528,15 +487,12 @@ UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
     │   ├── planning-design-intake/  # 기획서 → REQUEST 변환
     │   ├── gap-check/               # 기획-디자인-구현 갭 점검
     │   ├── fr/                      # Future Request 관리
+    │   ├── goal-loop/               # 목표 루프 (완료 기준까지 FR 반복)
     │   ├── autopilot/               # 전체 자동 실행
     │   ├── review-config/           # 리뷰 도구 설정
     │   ├── model-strategy/          # 모델 전략 설정
     │   ├── comprehensive-audit/     # 전방위 감사
     │   └── tpl/                     # 템플릿 동기화
-    │
-    ├── extensions/              # 선택적 확장 기능
-    │   ├── design-review/           # 디자인 검증 게이트
-    │   └── verify/                  # 런타임 품질 검증
     │
     ├── scripts/                 # 자동화 스크립트
     │   ├── build.sh, test.sh, lint.sh, typecheck.sh  # 검증
@@ -590,7 +546,7 @@ UI 작업 시 디자인 레퍼런스 대비 검증 게이트.
 
 ---
 
-## 11. 트러블슈팅
+## 10. 트러블슈팅
 
 ### 자주 묻는 질문
 

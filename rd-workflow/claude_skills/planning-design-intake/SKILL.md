@@ -168,5 +168,5 @@ REQUEST.md를 저장하고 안내한다:
 - 기획서 원본을 직접 수정하지 않는다
 - REQUEST.md 범위를 기획서 이상으로 넓히지 않는다
 - Platform은 PROJECT_CONTEXT.md에서 가져온다. 없으면 빈 필드 목록에 포함
-- `## Design Reference` 형식은 기존 design-review extension 계약을 따른다 (`rd-workflow/extensions/design-review/rules.md` 참조)
+- `## Design Reference` 형식은 자유다: 참고 URL, Figma 링크, 스크린샷, 텍스트, 프로토타입
 - `## Design Reference Memo`가 있으면 안내에 포함: "spec 작성 시 이 메모를 `## Design Reference` 섹션으로 옮겨주세요"

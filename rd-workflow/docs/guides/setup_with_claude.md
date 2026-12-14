@@ -36,6 +36,7 @@ clone한 디렉토리가 템플릿 소스입니다.
 - `CURRENT_TASK.md`
 - `WORKING_WITH_AI.md`
 - `.claude/settings.json`
+- `AGENTS.md`, `.codex/hooks.json` (Codex 용, 아래 「Codex 로 쓰려면」)
 - `rd-workflow/` (전체 디렉토리)
 
 이미 존재하는 파일이 있으면 사용자에게 덮어쓸지 확인합니다.
@@ -95,6 +96,13 @@ rm -rf /tmp/ai-dev-template-src
 bash rd-workflow/scripts/install_claude_skills.sh project
 ```
 
+Codex 로 쓰려면 (Claude 만 쓰면 건너뜁니다):
+
+- `AGENTS.md` 는 `CLAUDE.md` 처럼 프로젝트 소유 파일입니다. 프로젝트에 이미 `AGENTS.md` 가 있으면 덮어쓰지 않으므로, 작업 시작 때 `CLAUDE.md`·`.claude/rules/rd-workflow/*.md`·`rd-workflow/docs/AGENTS.md` 를 읽으라는 rd 안내 줄을 손으로 넣습니다(템플릿의 `AGENTS.md` 를 참고). 넣지 않으면 이후 `/tpl update` 가 갱신마다 알립니다(`MIGRATIONS.md` M023).
+- `.codex/hooks.json` 이 이미 있으면 2단계의 덮어쓰기 확인을 따릅니다. 이후 `/tpl update` 가 템플릿의 hook 등록에 맞춰 병합합니다(`MIGRATIONS.md` M022). 프로젝트 고유 hook 과 프로젝트가 고친 등록은 그대로 둡니다.
+- Codex 는 처음 여는 저장소에서 폴더 신뢰 창(Trust this folder?)을, 프로젝트 `.codex/hooks.json` 을 처음 보거나 내용이 바뀌었을 때 hook 검토 창(Hooks need review)을 띄웁니다. 둘 다 승인해야 rd hook 이 켜집니다. 한 번 승인하면 promote 가 만든 worktree 에도 적용됩니다(`docs/flows/PROMOTE.md` 「줄기 실행 AI」).
+- 5단계의 `install_claude_skills.sh project` 는 `.claude/skills/` 와 같은 링크를 `.agents/skills/` 에도 만듭니다. Codex 는 이 위치의 skill 을 찾습니다.
+
 ### 6. 리뷰 도구 감지
 
 외부 리뷰 도구(Codex)가 설치되어 있는지 확인합니다.
@@ -121,25 +129,7 @@ command -v codex &>/dev/null && echo "codex: 설치됨" || echo "codex: 없음"
 
 3단계에서 채운 내용에 빈칸이나 불확실한 부분이 있으면 사용자에게 PROJECT_CONTEXT review를 돌릴지 물어봅니다.
 
-### 8. 확장 기능 설치 (선택)
-
-프로젝트에 복사된 `rd-workflow/extensions/` 디렉토리에서 사용 가능한 확장 기능을 확인하고 사용자에게 안내합니다.
-
-```
-사용 가능한 확장 기능:
-1. design-review — UI 디자인 레퍼런스 확인 + AI 체크리스트
-2. verify — 런타임 검증 루프 + 플랫폼별 검증 프리셋 (react-web, api, cli, ios (macOS 전용), macos (macOS 전용))
-
-설치할 확장을 선택하세요 (예: 1,2 또는 건너뛰기). 건너뛴 확장은 /tpl update 에서 다시 묻지 않습니다. 나중에 쓰려면 "<이름> extension 설치해줘" 로 요청하세요:
-```
-
-사용자가 선택하면:
-1. 해당 extension의 `install.md`를 읽고 안내에 따라 설치
-2. 설치 확인 항목 체크
-
-선택과 무관하게(건너뛰기 포함) 안내한 extension 이름을 — 설치를 골랐지만 실패한 extension 은 빼고 — `rd-workflow/config/extensions.json` 최상위 `seen_extensions` 에 이름순으로 기록합니다. 파일이 없으면 `{"extensions": {}}` 로 만든 뒤 기록합니다. 그래야 `/tpl update` 가 여기서 건너뛴 extension 을 다시 묻지 않습니다 (`sync_template.md` 8.4).
-
-### 9. 완료 보고
+### 8. 완료 보고
 
 설치 결과를 사용자에게 보고합니다.
 
@@ -148,5 +138,4 @@ command -v codex &>/dev/null && echo "codex: 설치됨" || echo "codex: 없음"
 - PROJECT_CONTEXT.md 요약 (채워진 항목 / 빈 항목)
 - 검증 스크립트 실행 결과
 - Skill 설치 결과
-- 확장 기능 설치 결과 — 설치한 extension, 건너뛴 extension(「/tpl update 에서 다시 묻지 않습니다. 설치하려면 『<이름> extension 설치해줘』, 다시 질문을 받으려면 `extensions.json` 의 `seen_extensions` 에서 이름을 빼고 `/tpl update`」), 설치 실패한 extension(원인과 「다음 `/tpl update` 에서 다시 묻습니다」)
 - 다음 단계 안내: "WORKING_WITH_AI.md를 열어두고 작업하면 됩니다"

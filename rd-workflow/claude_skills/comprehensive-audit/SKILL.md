@@ -70,7 +70,7 @@ Tech Stack 키워드 매칭:
 필터링된 카테고리별로 subagent를 **병렬** 실행한다.
 
 각 subagent 호출:
-- **Agent tool** 사용, `subagent_type: "Explore"`
+- subagent 를 띄우는 도구 사용 (Claude Code: **Agent 도구**, `subagent_type: "Explore"`). 이 도구가 없는 실행이면 카테고리를 이 세션이 차례로 직접 스캔하고, 결과는 아래 반환 형식(`severity | 항목 | 파일:라인 | 설명`)으로 쓴다.
 - **프롬프트에 포함할 정보:**
   - 카테고리 이름과 체크포인트 목록
   - 스캔 대상 경로
@@ -80,7 +80,7 @@ Tech Stack 키워드 매칭:
   - `rd-workflow/docs/guides/subagent-git-safety.md`의 Subagent Git 안전 문구 (git checkout/switch/branch 전환 금지, read-only git만)
   - "발견이 없으면 빈 목록을 반환할 것"
 
-검토 대상이 commit된 상태로 충분하면 각 Explore subagent에 `isolation: "worktree"` 격리를 권장한다 (공유 워킹트리 보호). 단, 미커밋·미추적 변경을 스캔해야 하면 격리하지 말고 git 안전 문구만 적용한다.
+검토 대상이 commit된 상태로 충분하고 subagent 도구가 worktree 격리를 지원하면(Claude Code 의 `isolation: "worktree"`) 각 subagent 를 격리하기를 권장한다 (공유 워킹트리 보호). 단, 미커밋·미추적 변경을 스캔해야 하면 격리하지 말고 git 안전 문구만 적용한다.
 
 **병렬 실행:** 독립적인 카테고리이므로 모든 subagent를 하나의 메시지에서 동시에 호출한다.
 

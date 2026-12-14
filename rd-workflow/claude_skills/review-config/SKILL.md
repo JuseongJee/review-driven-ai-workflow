@@ -44,13 +44,13 @@ Typical user requests:
 설정은 두 파일로 나뉜다.
 
 - `rd-workflow/config/review-tools.json`: 도구 우선순위, `bin`, Claude self-review 정책, 리뷰 종류별 priority.
-- `rd-workflow/config/models.json`: Claude·Codex 리뷰어의 모델·effort(`review` 칸)와 판정 턴의 도구·모델 후보(`judge` 칸). 이 skill 은 이 값을 `model_select.sh show review`·`show judge` 출력으로만 보인다.
+- `rd-workflow/config/models.json`: Claude·Codex·agy 리뷰어의 모델·effort 와 조건별 규칙(`review.<도구>.rules`, 문서 판정 패턴 `review_content.docs_patterns`)(`review` 칸)와 판정 턴의 도구·모델 후보(`judge` 칸). 이 skill 은 이 값을 `model_select.sh show review`·`show judge` 출력으로만 보인다.
 
 아래 순서로 실행한다:
 
 ### 1. 설치된 도구 감지
 
-리뷰 도구는 이 설치에 어댑터(`rd-workflow/scripts/adapter_<도구>.sh`)가 있는 도구다. 배포 기본은 codex·claude 이고, `docs/guides/adapter-interface.md` 절차로 직접 추가한 어댑터도 포함한다. Bash로 도구 목록과 각 도구의 설치 여부를 확인한다. 설치 여부는 리뷰 실행기와 같이 `tools.<도구>.bin` 이 있으면 그 경로로, 없으면 도구 이름으로 판정한다:
+리뷰 도구는 이 설치에 어댑터(`rd-workflow/scripts/adapter_<도구>.sh`)가 있는 도구다. 배포 기본은 codex·agy·claude 이고, `docs/guides/adapter-interface.md` 절차로 직접 추가한 어댑터도 포함한다. Bash로 도구 목록과 각 도구의 설치 여부를 확인한다. 설치 여부는 리뷰 실행기와 같이 `tools.<도구>.bin` 이 있으면 그 경로로, 없으면 도구 이름으로 판정한다:
 
 ```bash
 cfg="${REVIEW_TOOLS_CONFIG:-rd-workflow/config/review-tools.json}"
@@ -125,7 +125,9 @@ review-tools.json (rd-workflow/config/review-tools.json):
 
 사용자가 칸 하나만 바꾸라고 하면(예: "codex effort high 로 바꿔줘") setup 을 거치지 않고 `models.json` 의 그 칸을 Edit 도구로 직접 고친다. 파일 경로는 상태 출력 3단계 명령의 첫 줄(`설정: <경로>`)이다. 옛 `review-tools.json` 키를 새로 쓰지 않는다.
 
-- 칸: `review.codex.model`·`review.codex.effort`·`review.codex.small_task_effort`·`review.codex.review_types.<종류>.effort`·`review.claude.model`·`review.claude.effort`
+- 칸: `review.codex.model`·`review.codex.effort`·`review.codex.small_task_effort`·`review.codex.review_types.<종류>.effort`·`review.claude.model`·`review.claude.effort`·`review.agy.model`·`review.agy.effort`
+- `review.<도구>.rules`: 조건(`when`: `review_type`·`tier`·`min_changed_lines`·`min_changed_files`·`content`)에 따라 모델·effort 를 고르는 배열이다. 요청이 조건을 말하면(예: 「diff review 가 800줄 넘으면 codex effort high」) 그 규칙을 배열에 더한다. 규칙은 옛 키와 도구 기본보다 앞서고, 배열 앞의 규칙이 이긴다. 문서로 볼 경로는 `review_content.docs_patterns` 에 쓴다. 칸과 판정 순서는 `docs/guides/config_reference.md` 「리뷰어 규칙」 이다.
+- agy: `review.agy.model` 은 Gemini 모델(예시 `gemini-4-neon-high`)이다. `claude-` 로 시작하는 모델을 쓰면 모델 계열이 claude 가 되어 작업 AI 가 claude 일 때 후보에서 빠진다. 모델이 비면 후보에서 빠지므로 비워 두지 않는다.
 - 값: `null` 은 칸 비우기(아래 칸 또는 CLI 기본값), `default` 는 넘기지 않음(CLI 기본값, 아래 칸으로 가지 않음). 그 밖의 값은 아래 setup 의 선택지 값이다.
 - 파일이 없으면 Write 도구로 `{"version": 1, "review": {"codex": {"effort": "high"}}}` 처럼 그 칸만 담아 만든다.
 
@@ -152,7 +154,7 @@ review-tools.json (rd-workflow/config/review-tools.json):
 
 ## 대화형 설정 {#setup}
 
-아래 순서로 실행한다. AskUserQuestion 도구를 사용하여 대화형으로 진행한다. 답은 모두 모았다가 7단계에서 한 번에 파일에 쓴다.
+아래 순서로 실행한다. 각 질문은 선택 질문 도구(Claude Code 의 AskUserQuestion)로 대화형으로 진행한다. 이 도구가 없는 실행이면 선택지에 `1.` 부터 번호를 붙여 응답에 보이고 번호(여러 개 고르는 질문은 쉼표로 이은 번호)로 답을 받는다. 답은 모두 모았다가 7단계에서 한 번에 파일에 쓴다.
 
 ### 1. 도구 감지
 
@@ -171,18 +173,19 @@ review-tools.json (rd-workflow/config/review-tools.json):
 
 ### 3. 사용할 도구 선택
 
-AskUserQuestion으로 사용할 도구를 물어본다 (multiSelect). 선택지는 1단계 도구 목록이다:
+선택 질문으로 사용할 도구를 물어본다 (여러 개 선택). 선택지는 1단계 도구 목록이다:
 - 설치된 도구는 선택지로 표시 (설치됨 표기)
 - 미설치 도구도 선택지에 포함 (미설치 경고 표기, 나중에 설치할 수 있으므로)
 - 지금 `default_priority` 에 있는 도구는 「현재 사용 중」 을 함께 표기한다
 
 ### 4. 우선순위 설정
 
-선택된 도구가 2개 이상이면 AskUserQuestion으로 우선순위를 물어본다.
+선택된 도구가 2개 이상이면 선택 질문으로 우선순위를 물어본다.
 선택지는 자주 쓰는 조합을 미리 구성한다:
 
 예시 (codex, claude 모두 선택 시):
-- `codex → claude` (Recommended) — codex 독립 리뷰, claude fallback(self-review 정책 적용)
+- `codex → agy → claude` (Recommended, 예시 파일 기본값) — 작업 AI 와 다른 계열이 번갈아 리뷰하고 확인 턴을 거침
+- `codex → claude` — codex 독립 리뷰, claude fallback(self-review 정책 적용)
 - `claude → codex` — claude 우선
 
 직접 추가한 어댑터를 함께 고르면 같은 방식으로 조합을 만든다. 도구가 1개면 묻지 않고 그 도구 하나를 우선순위로 쓴다.
@@ -210,7 +213,7 @@ AskUserQuestion으로 사용할 도구를 물어본다 (multiSelect). 선택지�
 
 ### 6. 판정 턴 질문
 
-도구 선택과 상관없이 AskUserQuestion 으로 한 번 묻는다. 질문에 4단계 `show judge` 의 지금 값과 판정 턴이 하는 일(리뷰가 길어지거나 범위 밖 요청이 열렸을 때 남은 이의를 판정)을 함께 보인다. 선택지와 쓸 값:
+도구 선택과 상관없이 선택 질문으로 한 번 묻는다. 질문에 4단계 `show judge` 의 지금 값과 판정 턴이 하는 일(리뷰가 길어지거나 범위 밖 요청이 열렸을 때 남은 이의를 판정)을 함께 보인다. 선택지와 쓸 값:
 
 | 선택지 | 쓸 값 |
 |---|---|

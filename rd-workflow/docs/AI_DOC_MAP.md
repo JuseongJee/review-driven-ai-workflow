@@ -153,3 +153,6 @@
 
 `install_claude_skills.sh`
 - project/personal skill 설치
+
+`goal_loop.sh`
+- 목표 루프 명령(`rd goal`) — 루프 시작·검사·독립 검증·바퀴·판정·정리 보고. 절차는 `rd-workflow/claude_skills/goal-loop/SKILL.md`

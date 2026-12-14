@@ -136,7 +136,6 @@ promote → 축약 REQUEST → 구현 → 검증 → 재분류 → diff review �
 | **백로그 관리** | /fr (add, list, pri, archive, park, status, pull, push, sync) — GitHub Issues 양방향 연동 |
 | **리뷰 파이프라인** | Codex/Claude 교차 리뷰, 파일 기반 세션, 최대 20턴 자동 수렴 |
 | **감사** | comprehensive-audit (UI/UX, 성능, 코드품질, 보안 등 8개 카테고리) |
-| **확장 기능** | design-review (디자인 검증 게이트), verify (런타임 품질 검증) |
 | **설정** | model-strategy (단계별 모델 선택), review-config (리뷰 도구 설정) |
 
 작업 중 범위 밖 아이디어가 나오면 `"future request에 기록해줘"`로 백로그에 저장하고, 나중에 `"autopilot으로 돌려"`로 자동 실행할 수 있습니다.
@@ -154,8 +153,7 @@ CURRENT_TASK.md        ← 작업 진행 상태 (AI가 자동 업데이트)
 WORKING_WITH_AI.md     ← 사용자 치트시트
 rd-workflow/
 ├── claude_skills/     ← 13개 AI 스킬
-├── extensions/        ← 선택적 확장 (design-review, verify)
-├── config/            ← 설정 (workflow, review-tools, models, verification)
+├── config/            ← 설정 (workflow, review-tools, models)
 ├── docs/              ← 가이드, 프롬프트, 매뉴얼
 └── scripts/           ← 검증 및 리뷰 파이프라인 스크립트
 rd-workflow-workspace/ ← 작업 산출물 (specs, plans, reports, backlog)

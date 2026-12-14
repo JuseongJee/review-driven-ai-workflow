@@ -27,7 +27,7 @@ description: Configure model strategy per workflow stage — show stage recommen
 | `subagent` | subagent 구현 | **direct** | plan task 실행 (Agent dispatch) — `models.json` 의 `subagent.claude.*` 로 제어 |
 | `archive` | 아카이브/보고 | advisory | 기계적 정리 작업 |
 
-**direct**: Agent 도구 `model`·`effort` 인자로 직접 제어. 값은 `models.json` 의 `subagent.claude.*` 에서 온다.
+**direct**: Claude Code 의 Agent 도구(subagent 를 띄우는 도구) `model`·`effort` 인자로 직접 제어. Claude Code 가 아닌 실행(Codex·Gemini 등)에는 적용되지 않는다. 값은 `models.json` 의 `subagent.claude.*` 에서 온다.
 **advisory**: 메인 세션 모델에 의존. 사용자가 세션 시작 시 직접 선택해야 함.
 
 ## 설정 파일 형식
@@ -114,7 +114,7 @@ effort 상속도 같은 transcript 를 읽습니다. `type` 이 `assistant` 인 
 
 ### 3. subagent 모델 선택
 
-AskUserQuestion으로 묻는다:
+선택 질문 도구(Claude Code 의 AskUserQuestion)로 묻는다. 이 도구가 없는 실행이면 선택지에 `1.` 부터 번호를 붙여 응답에 보이고 번호로 답을 받는다:
 
 > subagent 구현에 사용할 모델을 선택하세요 (추천: sonnet):
 > - **opus** — 높은 품질, 높은 비용
@@ -124,7 +124,7 @@ AskUserQuestion으로 묻는다:
 
 ### 4. subagent effort 선택
 
-AskUserQuestion 질문 하나로 묻는다. 이 도구는 질문마다 선택지를 2~4개만 받으므로 선택지는 아래 네 개이고, `xhigh`·`max` 는 도구가 자동으로 붙이는 「Other」 입력으로 받는다:
+선택 질문 도구(Claude Code 의 AskUserQuestion)의 질문 하나로 묻는다. 이 도구는 질문마다 선택지를 2~4개만 받으므로 선택지는 아래 네 개이고, `xhigh`·`max` 는 도구가 자동으로 붙이는 「Other」 입력으로 받는다. 이 도구가 없는 실행이면 `xhigh`·`max` 까지 여섯 값에 번호를 붙여 응답에 보이고 번호나 값으로 답을 받는다:
 
 > subagent 구현에 사용할 effort 를 선택하세요 (추천: 비움). xhigh·max 는 「Other」 에 그 값을 입력하세요:
 > - **비움** (추천) — effort 를 넘기지 않음(Agent 도구 기본값)

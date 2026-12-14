@@ -11,11 +11,11 @@
 
 | 경로 | 의미 | 허용값 / 예시 | 기본 동작 |
 |------|------|--------------|----------|
-| `default_priority` | 리뷰 도구 시도 순서 | `["codex", "claude"]` 등 도구 이름 배열 | 첫 번째 사용 가능한 도구 사용. `rd-workflow/scripts/adapter_{tool}.sh` 가 없는 도구는 「어댑터 없음, 건너뜀」 을 출력하고 건너뜀 |
+| `default_priority` | 리뷰 도구 시도 순서. 둘 이상이면 작업 AI 와 모델 계열이 다른 도구가 번갈아 리뷰합니다(`FILE_BASED_REVIEW_PIPELINE.md` 「리뷰어 선택과 순환」) | `["codex", "agy", "claude"]` 등 도구 이름 배열. 예시 파일의 값이 이 순서이고, 설정 파일이 없으면 내장 `codex → claude` | 첫 번째 사용 가능한 도구 사용. `rd-workflow/scripts/adapter_{tool}.sh` 가 없는 도구는 「어댑터 없음, 건너뜀」 을 출력하고 건너뜀 |
 
 ### tools 객체
 
-각 도구의 실행 바이너리와 도구별 정책을 지정합니다. 키는 도구 이름(`codex`, `claude`).
+각 도구의 실행 바이너리와 도구별 정책을 지정합니다. 키는 도구 이름(`codex`, `agy`, `claude`). `agy` 는 Antigravity CLI 로 Gemini 계열 모델을 리뷰어로 씁니다.
 
 | 경로 | 의미 | 허용값 / 예시 | 기본 동작 |
 |------|------|--------------|----------|
@@ -69,6 +69,10 @@ bash rd-workflow/scripts/model_select.sh show [review [<리뷰 종류>] | headle
 | `review.codex.review_types.{type}.effort` | 리뷰 종류별 Codex effort | effort 값 | 아래 칸 |
 | `review.claude.model` | Claude 모델 | 별칭(`opus`·`sonnet`·`haiku`·`fable`), 고정 이름(`claude-…`·`fable-…`), `default` | CLI 기본값 |
 | `review.claude.effort` | Claude effort (`--effort`) | effort 값 | CLI 기본값 |
+| `review.agy.model` | agy 모델 (`--model`). 예시 파일은 Gemini 모델 `gemini-4-neon-high`. `claude-` 로 시작하면 모델 계열이 claude 로 판정됩니다 | 소문자·숫자·`.`·`_`·`-` 로 된 모델 이름, `default` | 비어 있으면 모델 계열을 알 수 없어 그 턴의 후보에서 뺍니다 |
+| `review.agy.effort` | agy effort (`--effort`) | effort 값(`none`·`low`·`medium`·`high`·`xhigh`·`max`) | 넘기지 않음 |
+| `review.<도구>.rules` | 조건에 따라 모델·effort 를 고르는 규칙 배열(claude·codex·agy 공통, 아래 「리뷰어 규칙」) | 배열 | 규칙 없음 |
+| `review_content.docs_patterns` | 문서로 보는 경로 패턴(셸 패턴, `*` 는 `/` 도 넘음). 바뀐 경로가 모두 맞으면 `docs-only` | 문자열 배열(예시 `["*.md", "docs/**"]`) | 없으면 늘 `code` |
 
 - effort 값은 단계 이름(`low`·`medium`·`high`·`xhigh`·`max`·`ultra`)과 `default` 입니다.
 - `null` 이나 칸 없음은 「비어 있음」 입니다.
@@ -87,6 +91,21 @@ Codex 모델   : review.codex.model → 미전달(~/.codex/config.toml)
 Claude effort: review.claude.effort → 미전달
 Claude 모델  : review.claude.model → 미전달(CLI 기본값)
 ```
+
+### 리뷰어 규칙 (`review.<도구>.rules`)
+
+```json
+"rules": [
+  { "when": { "review_type": "diff-review", "tier": "full", "min_changed_lines": 800 }, "model": "<모델>", "effort": "high" },
+  { "when": { "content": "docs-only" }, "effort": "low" }
+]
+```
+
+- `when` 의 조건 키: `review_type`(`spec-plan-review`·`diff-review`), `tier`(`standard`·`full`), `min_changed_lines`·`min_changed_files`(0 이상 정수, 이상이면 맞음), `content`(`docs-only`·`code`). 한 규칙의 조건은 모두 맞아야 하고, 조건이 없는 규칙은 늘 맞습니다.
+- 모델과 effort 를 따로 고릅니다. 배열 순서로 맞는 규칙 중 그 칸에 값이 있는 처음 규칙이 이깁니다. 없으면 옛 키(`standard` 등급의 `small_task_effort`, `review_types.<종류>.effort`), 도구 기본(`review.<도구>.model`·`effort`), CLI 기본값 순입니다. `rules` 를 쓰지 않으면 이전과 같습니다.
+- 판정 입력: tier 는 REQUEST `## Risk Tier` 의 `최종 등급`(없으면 `Execution Path` 가 `small-task` 일 때 standard, 아니면 full)입니다. 바뀐 줄·파일 수는 `git diff --numstat <review-base-oid> <review-head-oid>` 로 셉니다(바이너리는 0줄). content 는 바뀐 경로가 모두 `review_content.docs_patterns` 에 맞으면 `docs-only`, 아니면 `code` 입니다. 크기·content 조건은 diff-review 에서만 맞고, spec/plan review 에서는 그 조건을 가진 규칙이 맞지 않습니다.
+- 모르는 키나 값 형식 오류가 있는 규칙은 그 규칙만 경고하고 건너뜁니다.
+- 턴마다 stderr 에 `리뷰어 모델·effort: <도구> <모델>/<effort> — 근거: <rules[N] (조건 요약)|small_task_effort|review_types|tool-default|cli-default>` 가 나옵니다. `bash rd-workflow/scripts/model_select.sh show review [<리뷰 종류>]` 는 규칙 목록과 판정 순서를 보입니다.
 
 ### Codex 계열 해석
 
@@ -196,6 +215,17 @@ promote 가 작업 탭(herdr·herdr app·Orca)에 띄우는 Claude 작업 세션
 - promote 는 기동 전에 `promote: 다음 기동에 사용할 모델 — <값> (출처: <출처>) · effort — <값> (출처: <출처>)` 를 냅니다. 출처는 `RD_SESSION_MODEL`·`RD_SESSION_EFFORT`·`models.json`·`현재 세션 상속`·`default 지정 — CLI 기본값`·`미지정 — CLI 기본값` 중 하나입니다.
 - `bash rd-workflow/scripts/model_select.sh show session` 은 상속 전의 값(환경 변수·파일)을 보입니다.
 
+### 줄기 실행 AI 칸 (`session.agent`·`session.codex`)
+
+| 경로 | 의미 | 허용값 | 비어 있을 때 |
+|------|------|--------|-------------|
+| `session.agent` | promote 가 띄우는 줄기의 실행 AI | `claude`, `codex` | `claude` |
+| `session.codex.model` | codex 줄기의 모델 (`-m`) | Codex 리뷰어 모델과 같은 값(계열 이름·고정 이름·`default`) | 넘기지 않음(`~/.codex/config.toml`) |
+| `session.codex.effort` | codex 줄기의 effort (`-c model_reasoning_effort=`) | effort 값 | 넘기지 않음 |
+
+- 우선순위는 `promote.sh --agent <값>` > 환경 변수 `RD_SESSION_AGENT` > `session.agent` > `claude` 입니다. `gemini` 등 다른 값은 거부합니다(범위 밖).
+- codex 줄기에는 `RD_SESSION_MODEL`·`RD_SESSION_EFFORT` 가 적용되지 않습니다. 기동·신뢰 창 승인은 `docs/flows/PROMOTE.md` 「줄기 실행 AI」 를 따릅니다.
+
 ### 구현 subagent 칸 (`subagent.claude`)
 
 implement-reviewed-plan·autopilot 이 구현 subagent(구현자·task reviewer)를 띄울 때 Agent 도구에 넘기는 모델과 effort 를 정합니다.
@@ -216,14 +246,3 @@ implement-reviewed-plan·autopilot 이 구현 subagent(구현자·task reviewer)
 - 이 체크아웃의 `rd-workflow/config/models.json`(`RD_MODELS_CONFIG` 가 있으면 그 파일)만 읽습니다. 같은 체크아웃에서 저장한 값은 커밋하지 않아도 다음 조회부터 적용됩니다. 다른 체크아웃(기본 체크아웃·다른 작업 worktree)에서 커밋하지 않고 바꾼 설정은 이 체크아웃에 닿지 않습니다.
 - 템플릿은 두 칸을 비워 배포합니다. 설정하지 않으면 모델 `sonnet`, effort 미전달로 동작합니다.
 - Agent 도구의 `model`·`effort` 허용값은 2026-11-23, Claude Code 2.1.330 에서 확인했습니다.
-
-## extensions.json
-
-설치된 확장 기능의 메타데이터를 기록합니다. `extensions` 객체 아래 확장 이름별 하위 객체와, 최상위의 안내 이력 `seen_extensions`.
-
-| 경로 | 의미 | 허용값 / 예시 | 기본 동작 |
-|------|------|--------------|----------|
-| `extensions.{name}.installed_at` | 설치 시각 | ISO 8601 (`"2026-04-09T12:00:00Z"`) | 필수 — 설치 시 자동 기록 |
-| `extensions.verify.preset` | verify 프리셋 이름 | `"react-web"`, `"api"`, `"cli"`, `"ios"`, `"macos"` | 미설정 시 프리셋 없이 verify 실행 |
-| `extensions.verify.seen_verifiers` | 이 프로젝트가 현재 프리셋에서 받은 적 있는 verifier 이름 (`/tpl update` 가 지운 verifier 를 다시 넣지 않는 데 씀) | 문자열 배열, 이름순 (`["axe", "lighthouse", "playwright"]`) | 직접 고치지 않음 — 프리셋 설치·변경과 `/tpl update` 가 기록. 없으면 다음 `/tpl update` 가 빠진 verifier 마다 묻고 만듦. 지운 verifier 를 다시 받으려면 그 이름만 빼고 `/tpl update` 실행 (`sync_template.md` 8.6) |
-| `seen_extensions` | 설치 여부를 안내한 적 있는 extension 이름 — 설치·거절 모두 포함 (`/tpl update` 가 거절한 extension 을 다시 묻지 않는 데 씀) | 문자열 배열, 이름순 (`["design-review", "verify"]`) | 직접 고치지 않음 — setup 의 확장 안내와 `/tpl update` 가 기록. 목록에 없는 extension 만 묻습니다. manifest 는 있는데 이 키가 없으면 다음 `/tpl update` 가 묻지 않고 지금 있는 extension 으로 채웁니다. 거절한 extension 을 설치하려면 「<이름> extension 설치해줘」 로 요청하고, update 에서 다시 질문을 받으려면 그 이름만 빼고 `/tpl update` 실행 (`sync_template.md` 8.4·8.7) |

@@ -110,5 +110,5 @@ spec 파일 끝에 `## Gap Check` 섹션을 추가한다:
 - spec을 직접 수정하지 않는다 — `## Gap Check` 섹션 추가만 한다.
 - 기존 spec 내용을 변경하지 않는다.
 - REQUEST.md 원본을 변경하지 않는다.
-- `## Design Reference` 형식은 기존 design-review extension 계약을 따른다.
+- `## Design Reference` 형식은 자유다: 참고 URL, Figma 링크, 스크린샷, 텍스트, 프로토타입.
 - 재실행 시 기존 `## Gap Check` 섹션을 **교체**한다 (누적 아님). 기존 섹션을 삭제 후 새로 작성.
