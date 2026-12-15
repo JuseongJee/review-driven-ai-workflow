@@ -245,6 +245,7 @@ Notion/Confluence 등에 기획서가 있을 때:
 | **request-to-reviewed-plan** | `"request-to-reviewed-plan으로 진행"` | REQUEST → spec → plan → 리뷰 (큰 작업 전체 흐름) |
 | **brainstorming** | `"brainstorming 으로 설계부터 같이 정해줘"` | 무엇을·왜가 덜 정해진 요청의 설계 문답. `full` spec 전에 `request-to-reviewed-plan` 이 부르고, 결과는 그 spec 이 됨. 자율 진행 중에는 쓰지 않음 |
 | **goal-loop** | `"목표 루프: <주제>"` | 완료 기준(검증 명령과 기대 결과)을 한 번 문답으로 잠근 뒤, 기준이 찰 때까지 FR 발굴 → groom → `/fr do` 를 되풀이. 결과는 루프 브랜치 `goal/<이름>` 에만 병합·push 하고 기본 브랜치는 바꾸지 않음. 터미널 herdr 전용 |
+| **compete** | `"/compete <FR slug 또는 작업 설명>"` | 같은 작업을 여러 AI 줄기(claude·codex·agy)에 따로 맡기고, 같은 조건 측정·일회성 변이·PR 토론 3바퀴(투표·반박)로 파일별 최선안을 모아 도출안 PR 하나를 만듦. 건별 제기·반박·수용 흐름과 측정·변이 표는 도출안 PR 본문에 붙음. 기존 PR 은 닫거나 merge 하지 않음. 터미널 herdr·고른 AI CLI·gh 필요 |
 | **small-task-implement** | `"standard 로 구현해줘"` | `standard` 등급 구현 |
 | **implement-reviewed-plan** | `"구현 시작해줘"` | 리뷰된 plan 기반 구현 |
 | **final-diff-review** | `"diff review 해줘"` | 최종 코드 리뷰 (`standard`·`full` 의 마지막 단계) |
@@ -488,6 +489,7 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
     │   ├── gap-check/               # 기획-디자인-구현 갭 점검
     │   ├── fr/                      # Future Request 관리
     │   ├── goal-loop/               # 목표 루프 (완료 기준까지 FR 반복)
+    │   ├── compete/                 # 여러 AI 경쟁·수렴 (도출안 PR 하나)
     │   ├── autopilot/               # 전체 자동 실행
     │   ├── review-config/           # 리뷰 도구 설정
     │   ├── model-strategy/          # 모델 전략 설정

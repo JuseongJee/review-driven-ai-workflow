@@ -156,3 +156,6 @@
 
 `goal_loop.sh`
 - 목표 루프 명령(`rd goal`) — 루프 시작·검사·독립 검증·바퀴·판정·정리 보고. 절차는 `rd-workflow/claude_skills/goal-loop/SKILL.md`
+
+`compete/compete.sh`
+- 경쟁·수렴 도우미(`/compete`) — 줄기 띄우기·상태·지시 보내기·재전달·같은 조건 측정·일회성 변이·도출안 브랜치·탭 닫기. 절차는 `rd-workflow/claude_skills/compete/SKILL.md`
