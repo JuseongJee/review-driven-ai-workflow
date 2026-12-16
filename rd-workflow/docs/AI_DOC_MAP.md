@@ -87,6 +87,9 @@
 [`guides/promote-handoff.md`](guides/promote-handoff.md)
 - promote 인계 파일 형식 — `--handoff` 로 호출 세션의 확정 결정을 새 세션에 전달
 
+[`guides/session-backends.md`](guides/session-backends.md)
+- 세션 백엔드(터미널 herdr·herdr app·Orca)의 동작 표와 파일 구조, 백엔드를 더하는 순서, `hc` 실측 결과
+
 ## rd-workflow-workspace
 
 `backlog/FUTURE_REQUESTS.md`
