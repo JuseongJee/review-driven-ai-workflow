@@ -16,7 +16,8 @@ review pipeline(`run_review_turn.sh`)이 리뷰 도구를 실행할 때 사용�
 | `TOOL_BIN` | 도구 바이너리 경로 (빈 문자열이면 도구명을 기본값으로 사용) | Y |
 | `PROJECT_ROOT` | 프로젝트 루트 절대 경로 | Y |
 | `TOOL_MODEL` | 모델 식별자 (빈 문자열이면 도구 기본값 사용) | N |
-| `SELF_REVIEW_WARNING` | self-review 경고 표시 여부 (`true`/`false`) | N |
+
+자기 리뷰 경고와 턴 파일의 Self-Review Notice 는 어댑터가 넣지 않습니다. `run_review_turn.sh` 가 도구와 상관없이 넣습니다.
 
 ### 대기 계약 환경변수 (두 어댑터 공통)
 
@@ -95,7 +96,7 @@ review pipeline(`run_review_turn.sh`)이 리뷰 도구를 실행할 때 사용�
 - `.review_wait_status` — 대기 상태 snapshot. **실행 중에는 존재하지 않고 종료 후에 나타납니다** (이전 턴이 발행한 안정 파일도 spawn 전에 제거하므로, 실행 중 이 경로가 보이면 계약 위반입니다). 진행 중 갱신은 세션 안 배타 `mktemp`(0600) 스트림 `.review_wait_status.XXXXXX` 에만, 그것도 **spawn 전에 열어 둔 fd 로만** 씁니다. 안정 이름으로의 rename 은 **process group 종료를 확인한 뒤 1회**만 하고, 그때 목적지가 symlink 면 링크째 제거한 뒤 교체하고 실제 디렉터리면 교체를 포기합니다. 그룹이 남았거나(`<tool>-group-alive`) 종료를 확인하지 못해(`<tool>-group-unknown`) 발행하지 않으면, 같은 필드의 최종 snapshot(`log_preserved: no` + 사유 + `log_path_recovery`)을 스트림 끝에 덧붙이고 스트림 파일을 남깁니다.
   필드: `log_path` / `status_stream` / `observer` / `effective_cap` / `log_preserved`(`yes`\|`no`\|`pending`) / `log_preserved_reason` / `log_path_final` / `log_path_recovery` / **`outcome`**(claude 전용)
 
-  **`outcome` — 종료 사유.** 진행 중 snapshot 은 정상·타임아웃·중단 어느 결말에서나 (경로를 빼면) 같은 모습이라, 이 필드가 없으면 터미널 출력을 놓친 사용자가 **디스크만으로는 무슨 일이 있었는지 알 수 없습니다.** 값은 `ok: claude exit 0, 턴 파일 확인됨` / `turn-missing: ...` / `group-alive: ...` / `group-unknown: ...`(그룹 종료를 확인하지 못함 — `ps` 실패에 `kill -0` 도 「없음」 을 확인하지 못한 경우) / `timeout: <idle\|cap> (유효 상한 Ns, 관측기 ok\|failed, exit 124)` / `cli-failed: ...` / `signal: SIG... (exit N)` / 사유를 확정하지 못한 채 발행된 경우 `unknown` 입니다. **`ok` 는 CLI 종료 코드만으로 정해지지 않습니다** — CLI 가 `exit 0` 이어도 턴 파일을 만들지 않았으면 어댑터는 실패이므로 `turn-missing` 으로 남습니다(그 판정은 writer 가 모두 정리된 뒤 발행 직전에 합니다). 이 필드는 **발행 시점의 사실**이며, 그 뒤 일어나는 self-review 헤더 삽입의 성패는 담지 않습니다 — 헤더 삽입이 실패하면 그 사실을 화면에 알리고 `exit 1` 합니다. 엔진은 `RW_OUTCOME` 이 설정됐을 때만 이 줄을 쓰며 **codex 는 설정하지 않으므로 codex 상태 파일은 그대로입니다.**
+  **`outcome` — 종료 사유.** 진행 중 snapshot 은 정상·타임아웃·중단 어느 결말에서나 (경로를 빼면) 같은 모습이라, 이 필드가 없으면 터미널 출력을 놓친 사용자가 **디스크만으로는 무슨 일이 있었는지 알 수 없습니다.** 값은 `ok: claude exit 0, 턴 파일 확인됨` / `turn-missing: ...` / `group-alive: ...` / `group-unknown: ...`(그룹 종료를 확인하지 못함 — `ps` 실패에 `kill -0` 도 「없음」 을 확인하지 못한 경우) / `timeout: <idle\|cap> (유효 상한 Ns, 관측기 ok\|failed, exit 124)` / `cli-failed: ...` / `signal: SIG... (exit N)` / 사유를 확정하지 못한 채 발행된 경우 `unknown` 입니다. **`ok` 는 CLI 종료 코드만으로 정해지지 않습니다** — CLI 가 `exit 0` 이어도 턴 파일을 만들지 않았으면 어댑터는 실패이므로 `turn-missing` 으로 남습니다(그 판정은 writer 가 모두 정리된 뒤 발행 직전에 합니다). 이 필드는 **발행 시점의 사실**이며, 그 뒤 일어나는 self-review 헤더 삽입의 성패는 담지 않습니다 — 헤더는 어댑터가 넣지 않습니다. `run_review_turn.sh` 가 어댑터가 `exit 0` 으로 끝난 뒤 자기 리뷰 턴일 때만 넣고(`insert_self_review_notice`), 넣지 못하면 화면에 경고만 내고 턴은 성공으로 둡니다. 엔진은 `RW_OUTCOME` 이 설정됐을 때만 이 줄을 쓰며 **codex 는 설정하지 않으므로 codex 상태 파일은 그대로입니다.**
 - 어댑터가 spawn **전에** 여는 fd (모두 경로 재해석 없이 쓰고 읽기 위한 것이며 **도구 자식에게는 닫아 전달합니다** — 상속 fd 로는 마커·상태 파일에 직접 쓸 수 있고 내부 채널의 수명이 자손에 묶입니다): 로그 읽기 **부모용**·**watchdog용**(오프셋 독립을 위해 따로 엽니다) / 마커 읽기·쓰기 / 상태 스트림 append / 타이머 fifo. codex 는 여기에 last-message 읽기가 더 있습니다. cleanup 이 전부 닫습니다. **읽기 채널 open 실패는 시작 실패가 아니라 기능 저하입니다**(관측 fd 부재 → 관측기 고장 판정, 부모 쪽 fd 부재 → 해당 진단 출력 생략).
 - `.wait_timeout.XXXXXX` — 타임아웃 마커. **안정 이름을 쓰지 않습니다** — spawn 전에 배타 `mktemp` 로 만들고 쓰기·읽기 fd 를 그 시점에 열어 둡니다. 파일은 시작부터 존재하고 비어 있으므로 **판정 기준은 존재가 아니라 내용**입니다. 내용은 공백 구분 세 필드 `<사유(idle|cap)> <유효상한> <관측기상태(ok|failed)>`. cleanup 시 제거
 
@@ -108,7 +109,7 @@ review pipeline(`run_review_turn.sh`)이 리뷰 도구를 실행할 때 사용�
 | 부모용 진단 fd 확보 실패 | 해당 진단 출력만 생략, 대기는 정상 수행 |
 | 시간 원천 부재 (`date` 실패) | **fail-open** — 판정을 포기하고 부모 `wait` 에 맡깁니다 |
 
-**후처리 순서.** `wait` 복귀 → 마커·진단을 열린 fd 에서 변수로 확보 → 멱등 `cleanup`(watchdog 정리 → 그룹 종료·확인 → 로그 이동·보존 결과 → 상태 발행 → fd 정리) → 마커·rc 판정 → **그룹이 정리됐을 때만** 턴 파일 검증과 self-review 헤더 삽입. 타임아웃·실패·신호 경로에서는 부분 턴 파일이 있어도 **성공으로 취급하지 않습니다.**
+**후처리 순서.** `wait` 복귀 → 마커·진단을 열린 fd 에서 변수로 확보 → 멱등 `cleanup`(watchdog 정리 → 그룹 종료·확인 → 로그 이동·보존 결과 → 상태 발행 → fd 정리) → 마커·rc 판정 → **그룹이 정리됐을 때만** 턴 파일 검증. self-review 헤더 삽입은 어댑터 후처리에 들지 않습니다 — 어댑터가 끝난 뒤 `run_review_turn.sh` 가 합니다(위 `outcome` 항목). 타임아웃·실패·신호 경로에서는 부분 턴 파일이 있어도 **성공으로 취급하지 않습니다.**
 
 ## 공통 함수
 

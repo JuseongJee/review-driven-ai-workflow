@@ -46,14 +46,14 @@ Codex·Claude 가 아닌 도구(`adapter-interface.md` 로 추가한 어댑터)�
 
 ## models.json
 
-단계(리뷰어·무인 세션·작업 세션·구현 subagent·판정 턴)별 모델과 추론 깊이(effort)를 이 파일 하나에서 정합니다. `rd-workflow/config/models.json.example` 을 `rd-workflow/config/models.json` 으로 복사해 만들거나 직접 씁니다. 경로는 `RD_MODELS_CONFIG` 환경 변수로 바꿀 수 있습니다(상대 경로는 체크아웃 루트 기준).
+단계(리뷰어·무인 세션·작업 세션·구현 subagent·판정 턴·병렬 첫 리뷰)별 모델과 추론 깊이(effort)를 이 파일 하나에서 정합니다. `rd-workflow/config/models.json.example` 을 `rd-workflow/config/models.json` 으로 복사해 만들거나 직접 씁니다. 경로는 `RD_MODELS_CONFIG` 환경 변수로 바꿀 수 있습니다(상대 경로는 체크아웃 루트 기준).
 
 칸마다 그 칸의 값을 쓰고, 비어 있으면 그 단계의 기본값입니다. 이 규칙의 예외는 셋입니다: 작업 세션의 환경 변수 `RD_SESSION_*`, 무인 엔진 `ralph_drain.sh` 의 `--model`·`--effort` 플래그, 작업 세션의 부모 세션 상속.
 
-지금 값은 아래 명령으로 봅니다. 단계를 주지 않으면 다섯 단계를 모두 보입니다. 잘못된 값·옛 키 경고는 stderr 로 나옵니다.
+지금 값은 아래 명령으로 봅니다. 단계를 주지 않으면 여섯 단계를 모두 보입니다. 잘못된 값·옛 키 경고는 stderr 로 나옵니다.
 
 ```
-bash rd-workflow/scripts/model_select.sh show [review [<리뷰 종류>] | headless | session | subagent | judge]
+bash rd-workflow/scripts/model_select.sh show [review [<리뷰 종류>] | headless | session | subagent | judge | parallel]
 ```
 
 바꿀 때는 파일을 직접 고친 뒤 위 명령으로 확인합니다(`/review-config`·`/model-strategy` 가 대신 고쳐 줍니다). 예전의 `model_select.sh set`·`set-legacy`·`apply`·`headless`·`subagent`·`keep-codex-model` 명령은 없어졌습니다.
@@ -178,6 +178,55 @@ spec-plan-review 의 codex effort override(high)는 2026-09-30 실측 재평가 
 - gpt-6.2-sol 과 gpt-6.2-astra(2026-12-11 기준 계열 이름 `sol`·`astra` 가 가리키는 모델)는 판정 후보로 권하지 않습니다. 판정자가 리뷰어와 같은 성향이면 판정 턴을 두는 뜻이 없습니다. 2026-12-11 사전 시험(지적 30건씩)에서 gpt-6.2-astra 는 리뷰어 쪽 판정 26건·`알려진 한계` 1건, gpt-6.2-sol 은 23건·0건이었고, Claude Fable 은 20건·6건, Claude Opus 는 13건·4건이었습니다. 스크립트가 모델 이름으로 후보를 막지는 않습니다.
 - `bash rd-workflow/scripts/model_select.sh show judge` 는 켬·끔과 출처(파일 경로 또는 내장 기본값), 후보별 도구·모델·effort 를 보입니다. Codex 계열 후보는 해석한 모델 이름을 함께 보이고, 해석하지 못하면 줄 끝에 `(사용할 수 없음: …)` 을 붙입니다. 어댑터와 바이너리가 있는지는 판정을 부를 때 확인합니다.
 - 고치려면 `/review-config setup` 의 판정 턴 질문에서 고르거나, 「판정 턴 꺼줘」·「판정 후보를 claude opus 로 바꿔줘」 처럼 `/review-config` 에 한 칸만 바꾸라고 말합니다. 파일을 직접 고쳐도 됩니다. 끄기는 `judge.enabled: false` 로 써서 후보 목록을 남깁니다.
+
+### 병렬 첫 리뷰 칸 (`parallel_review`)
+
+`full` 등급 리뷰의 첫 Reviewer 턴을 여러 리뷰어가 동시에 독립으로 리뷰하게 하는 칸입니다(`rd-workflow/docs/flows/FILE_BASED_REVIEW_PIPELINE.md` 「병렬 첫 리뷰 턴」).
+
+```json
+"parallel_review": {
+  "enabled": true,
+  "max_reviewers": 3,
+  "login_wait_seconds": 180,
+  "reviewers": [
+    { "tool": "codex",  "model": "gpt-6.1-sol", "effort": null },
+    { "tool": "claude", "model": "fable",       "effort": null }
+  ],
+  "model_rank": {
+    "claude": ["fable", "opus", "sonnet", "haiku"]
+  }
+}
+```
+
+| 경우 | 동작 |
+|---|---|
+| `parallel_review` 칸이 없음, `models.json` 이 없음, jq 가 없음 | 끔 |
+| `enabled` 가 `false`, 또는 `reviewers` 가 없거나 빈 배열 | 끔 |
+| `enabled` 가 `true` 이거나 없고 `reviewers` 에 유효한 후보가 하나 이상 | 켬 |
+| `parallel_review` 가 객체가 아님, `reviewers` 가 배열이 아님, `enabled` 가 불리언이 아님 | 경고하고 끔 |
+
+판정 칸과 달리 내장 후보가 없습니다. 칸이 없는 `models.json` 은 템플릿을 갱신해도 지금까지와 같이 리뷰어 하나가 리뷰합니다.
+
+| 경로 | 의미 | 허용값 | 비어 있을 때 |
+|------|------|--------|-------------|
+| `parallel_review.enabled` | 켬·끔 | `true`, `false` | 켬(후보가 있을 때) |
+| `parallel_review.reviewers[].tool` | 리뷰어 도구 | `claude`, `codex`, `agy` | 그 후보를 뺌 |
+| `parallel_review.reviewers[].model` | 그 자리의 모델 | 그 도구의 리뷰어 칸과 같은 값 | 넘기지 않음(CLI 기본값). agy 는 모델이 없으면 계열을 알 수 없어 뽑지 않음 |
+| `parallel_review.reviewers[].effort` | 그 자리의 effort | 그 도구의 리뷰어 칸과 같은 값 | 넘기지 않음 |
+| `parallel_review.max_reviewers` | 한 번에 띄울 자리 수 | `2`, `3` | `3` |
+| `parallel_review.login_wait_seconds` | 로그인을 기다리는 시간(초). `0` 은 기다리지 않음 | 0 이상 600 이하의 정수 | `180` |
+| `parallel_review.model_rank.<계열>` | 그 계열의 모델 순위. 앞이 상위 | 모델 이름 조각의 배열. 계열은 `claude`·`codex`·`gemini` | 그 계열의 순위 목록 없음 |
+
+- 후보는 적힌 순서대로 보아 `max_reviewers` 개까지 뽑고, 빠진 자리는 다음 후보로 채웁니다. 같은 도구를 모델만 달리해 여러 번 적을 수 있습니다. 쓸 수 있는 자리가 2개 미만이면 단일 리뷰입니다.
+- 리뷰어 칸(`review.<도구>`)의 모델·effort 와 규칙은 이 목록에 적용하지 않습니다. Codex 계열 이름은 판정 후보와 같이 모델 목록에서 풀고, 풀지 못한 후보는 뺍니다.
+- 작업 AI 와 모델 계열이 같은 후보는 `model_rank` 의 순위에서 작업 모델보다 상위일 때만 뽑습니다. 순위 목록이 없으면 같은 계열 후보는 뽑히지 않습니다. 조각은 모델 이름의 `-` 로 나눈 토막과 맞춥니다(`opus` 는 `claude-opus-5-5`·`claude-opus-5-5-high` 와 맞음). 목록에 적힌 것만 보며 이름으로 상하를 추측하지 않습니다.
+- 작업 모델을 스크립트가 읽지 못하는 환경에서는 환경 변수 `RD_AUTHOR_MODEL=<모델 이름>` 으로 알려 줍니다.
+- 허용값 밖의 후보는 경고하고 뺍니다. `max_reviewers`·`login_wait_seconds` 가 허용값 밖이면 경고하고 기본값을 씁니다. `model_rank` 의 형식이 틀린 계열은 경고하고 순위 목록이 없는 것으로 봅니다.
+- agy 자리는 어댑터가 `agy -p … --mode auto` 로 띄웁니다. 셸 명령은 agy 터미널 샌드박스 안에서 묻지 않고 실행하고, 샌드박스 밖 명령은 agy 의 안전 검토가 판정합니다. 무인 실행은 승인이 필요한 도구를 기다리지 않고 거부합니다(agy 1.5.32, 2026-12-18 실측).
+- auto 모드를 쓸 수 없는 계정에서는 agy 가 기본 모드로 실행합니다(agy 변경 기록: Gemini Enterprise 계정). 기본 모드의 무인 실행은 파일 쓰기도 거부하므로 그 자리는 턴 파일을 만들지 못하고 실패로 끝납니다(기본 모드 거부는 실측, 계정 조건은 실측하지 않음).
+- agy 전역 hook(`~/.gemini/config/hooks.json`)의 `PreToolUse` 가 사람의 답을 기다리면 무인 실행도 그 답을 기다리며 멈춥니다. 멈춘 자리는 어댑터의 대기 상한(`WAIT_TIMEOUT`, 기본 7200초)까지 끝나지 않고, 병렬 단계도 그동안 기다립니다. 그런 hook 은 무인 실행(`agy -p`)에서 답을 기다리지 않게 하십시오. 배포 예시에는 agy 후보가 없습니다.
+- 자리 수만큼 첫 턴의 리뷰 도구 사용량이 늘고 합침 실행이 하나 더 붙습니다. 끄려면 `enabled` 를 `false` 로 씁니다. 한 번만 끄려면 `RD_PARALLEL_REVIEW=0` 을 붙여 `run_review_turn.sh` 를 실행합니다.
+- `bash rd-workflow/scripts/model_select.sh show parallel` 은 켬·끔과 출처, 자리 최대 수, 로그인 대기 시간, 후보별 도구·모델·effort, 계열별 순위 목록을 보입니다. 로그인 상태와 어댑터·바이너리가 있는지는 리뷰 턴을 실행할 때 확인합니다.
 
 ### 무인 세션 칸 (`headless.claude`)
 

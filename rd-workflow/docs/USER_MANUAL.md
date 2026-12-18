@@ -455,9 +455,9 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
 |---------|------|
 | `rd-workflow/scripts/install_claude_skills.sh` | 스킬을 Claude Code에 설치 (link/copy) |
 | `rd-workflow/scripts/sync_template.sh` | 배포 repo에서 최신 템플릿 동기화 |
-| `rd-workflow/scripts/check_claudemd_size.sh` | CLAUDE.md·rules 합계 각각 12000자 초과 차단 (`CLAUDEMD_CHAR_LIMIT` 로 조정) |
+| `rd-workflow/scripts/check_claudemd_size.sh` | CLAUDE.md(`@AGENTS.md` import 면 AGENTS.md 와 합계)·rules 합계 각각 12000자 초과 차단 (`CLAUDEMD_CHAR_LIMIT` 로 조정) |
 | `rd-workflow/scripts/adapter_codex.sh` | Codex 리뷰 어댑터 |
-| `rd-workflow/scripts/adapter_claude.sh` | Claude 리뷰 어댑터 (self-review) |
+| `rd-workflow/scripts/adapter_claude.sh` | Claude 리뷰 어댑터 |
 
 ---
 
@@ -465,7 +465,8 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
 
 ```
 프로젝트 루트/
-├── CLAUDE.md                    # 프로젝트 규칙 + rd-workflow 규칙 목차
+├── AGENTS.md                    # 프로젝트 규칙 (모든 AI 공통)
+├── CLAUDE.md                    # @AGENTS.md import + rd-workflow 규칙 목차
 ├── .claude/rules/rd-workflow/   # AI 행동 규칙 (절대 규칙, 워크플로 우선순위)
 ├── PROJECT_CONTEXT.md           # 프로젝트 메타데이터
 ├── REQUEST.md                   # 현재 작업 요구사항
@@ -506,7 +507,7 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
     │
     ├── docs/                    # 문서
     │   ├── AI_DOC_MAP.md            # 전체 문서 맵
-    │   ├── AGENTS.md                # Git 워크플로 규칙
+    │   ├── AGENTS.md                # Claude 전용 도구 대응표, Git 워크플로 규칙
     │   ├── PR_TEMPLATE.md           # PR 템플릿
     │   ├── USER_MANUAL.md           # 이 문서
     │   ├── flows/                   # 워크플로 흐름

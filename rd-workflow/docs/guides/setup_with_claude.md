@@ -29,14 +29,15 @@ clone한 디렉토리가 템플릿 소스입니다.
 템플릿 소스에서 현재 작업 디렉토리(프로젝트 루트)에 아래 파일을 복사합니다.
 
 복사 대상:
-- `CLAUDE.md`
+- `AGENTS.md` (프로젝트 규칙을 적는 곳 — 모든 AI 공통)
+- `CLAUDE.md` (첫 줄 `@AGENTS.md` 로 `AGENTS.md` 를 읽음. Claude Code 전용 내용)
 - `.claude/rules/rd-workflow/` (전체 디렉토리)
 - `REQUEST.md`
 - `PROJECT_CONTEXT.md`
 - `CURRENT_TASK.md`
 - `WORKING_WITH_AI.md`
 - `.claude/settings.json`
-- `AGENTS.md`, `.codex/hooks.json` (Codex 용, 아래 「Codex 로 쓰려면」)
+- `.codex/hooks.json` (Codex 용, 아래 「Codex 로 쓰려면」)
 - `rd-workflow/` (전체 디렉토리)
 
 이미 존재하는 파일이 있으면 사용자에게 덮어쓸지 확인합니다.
@@ -98,7 +99,7 @@ bash rd-workflow/scripts/install_claude_skills.sh project
 
 Codex 로 쓰려면 (Claude 만 쓰면 건너뜁니다):
 
-- `AGENTS.md` 는 `CLAUDE.md` 처럼 프로젝트 소유 파일입니다. 프로젝트에 이미 `AGENTS.md` 가 있으면 덮어쓰지 않으므로, 작업 시작 때 `CLAUDE.md`·`.claude/rules/rd-workflow/*.md`·`rd-workflow/docs/AGENTS.md` 를 읽으라는 rd 안내 줄을 손으로 넣습니다(템플릿의 `AGENTS.md` 를 참고). 넣지 않으면 이후 `/tpl update` 가 갱신마다 알립니다(`MIGRATIONS.md` M023).
+- `AGENTS.md` 는 프로젝트 규칙을 적는 프로젝트 소유 파일이고 Codex 가 자동으로 읽습니다(Claude Code 는 `CLAUDE.md` 의 `@AGENTS.md` 로 읽습니다). 프로젝트에 이미 있던 `AGENTS.md` 를 덮어쓰지 않았다면, 작업 시작 때 `.claude/rules/rd-workflow/*.md`·`rd-workflow/docs/AGENTS.md` 를 읽으라는 rd 안내 줄을 손으로 넣습니다(템플릿 `AGENTS.md` 의 「Claude Code 가 아닌 AI 가 읽을 것」 절을 참고). 넣지 않으면 이후 `/tpl update` 가 갱신마다 알립니다(`MIGRATIONS.md` M023).
 - `.codex/hooks.json` 이 이미 있으면 2단계의 덮어쓰기 확인을 따릅니다. 이후 `/tpl update` 가 템플릿의 hook 등록에 맞춰 병합합니다(`MIGRATIONS.md` M022). 프로젝트 고유 hook 과 프로젝트가 고친 등록은 그대로 둡니다.
 - Codex 는 처음 여는 저장소에서 폴더 신뢰 창(Trust this folder?)을, 프로젝트 `.codex/hooks.json` 을 처음 보거나 내용이 바뀌었을 때 hook 검토 창(Hooks need review)을 띄웁니다. 둘 다 승인해야 rd hook 이 켜집니다. 한 번 승인하면 promote 가 만든 worktree 에도 적용됩니다(`docs/flows/PROMOTE.md` 「줄기 실행 AI」).
 - 5단계의 `install_claude_skills.sh project` 는 `.claude/skills/` 와 같은 링크를 `.agents/skills/` 에도 만듭니다. Codex 는 이 위치의 skill 을 찾습니다.

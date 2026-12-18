@@ -23,6 +23,7 @@ fi
 #
 #   REQUIRED  <root>/CLAUDE.md              — 이 프로젝트가 실제로 쓰는 파일
 #   OPTIONAL  <root>/_ROOT_FILES/CLAUDE.md  — 배포될 템플릿 정본 (이 저장소에만 존재)
+#     두 CLAUDE.md 모두, `@AGENTS.md` 로 같은 폴더의 AGENTS.md 를 import 하면 두 파일의 합계를 잽니다.
 #   REQUIRED  <root>/.claude/rules/rd-workflow/*.md              — 템플릿 소유 규칙 (합계로 측정)
 #   OPTIONAL  <root>/_ROOT_FILES/.claude/rules/rd-workflow/*.md  — 위 규칙의 배포 정본
 #
@@ -30,6 +31,12 @@ fi
 # 분리 뒤에는 그 분량이 프로젝트 CLAUDE.md 와 템플릿 rules 두 곳에 나뉩니다. 파일별 한도만 두면
 # 파일을 늘리는 것만으로 총량이 늘어납니다. 합계가 한도 이하이면 어느 파일도 한도를 넘지 않습니다.
 # rules 폴더가 없거나 `.md` 가 0개이면 REQUIRED 는 rc=1 입니다 (0건 통과 방지).
+#
+# **AGENTS.md 를 합쳐 재는 이유**: 템플릿은 프로젝트 규칙을 AGENTS.md 에 두고 CLAUDE.md 가 첫 줄의
+# `@AGENTS.md` 로 그 파일을 읽습니다. Claude Code 는 import 한 파일을 함께 싣으므로 CLAUDE.md 만 재면
+# 프로젝트 규칙이 얼마나 늘어도 이 검사가 통과합니다. 줄 전체가 `@AGENTS.md`(또는 `@./AGENTS.md`)인
+# 경우만 import 로 봅니다. 그 밖의 꼴(문장 안의 import, 다른 파일 import)은 재지 않으며, 그때는
+# CLAUDE.md 만 재는 예전 동작과 같습니다.
 #
 # **정본을 함께 재는 이유**: 이 검사기는 원래 `<root>/CLAUDE.md` 만 봤습니다. 그런데 이
 # 저장소에서 배포되는 것은 `_ROOT_FILES/CLAUDE.md` 이므로, 정본이 제한을 넘겨도 dev
@@ -54,8 +61,17 @@ _add_reason() {
   - $1"; else reasons="  - $1"; fi
 }
 
+# CLAUDE.md 가 같은 폴더의 AGENTS.md 를 import 하면 그 AGENTS.md 경로를 출력합니다. 아니면 rc=1.
+_imported_agents() {
+  local claude="$1" agents
+  agents="$(dirname "$claude")/AGENTS.md"
+  [[ -f "$agents" ]] || return 1
+  LC_ALL=C grep -Eq '^[[:space:]]*@(\./)?AGENTS\.md[[:space:]]*$' "$claude" || return 1
+  printf '%s\n' "$agents"
+}
+
 _measure() {
-  local kind="$1" path="$2" label="$3" char_count
+  local kind="$1" path="$2" label="$3" char_count agents agents_count
   if [[ ! -f "$path" ]]; then
     if [[ "$kind" == "REQUIRED" ]]; then
       echo "[claudemd-guard] ${label}: 파일 없음 — ${path}" >&2
@@ -70,6 +86,12 @@ _measure() {
   # 한글 파일이 3배로 계산돼 같은 파일이 환경에 따라 통과·실패로 갈립니다. 그래서 여기서
   # UTF-8 로케일을 명시합니다.
   char_count="$(LC_ALL=en_US.UTF-8 wc -m < "$path" | tr -d '[:space:]')"
+  if agents="$(_imported_agents "$path")"; then
+    agents_count="$(LC_ALL=en_US.UTF-8 wc -m < "$agents" | tr -d '[:space:]')"
+    echo "[claudemd-guard] ${label}: CLAUDE.md ${char_count}자 + AGENTS.md ${agents_count}자 (@AGENTS.md import)"
+    char_count=$((char_count + agents_count))
+    label="${label} + AGENTS.md"
+  fi
   if [[ "$char_count" -gt "$limit" ]]; then
     echo "[claudemd-guard] ${label}: ${char_count}자 — 초과 (제한 ${limit}자)" >&2
     _add_reason "${label} ${char_count}자 > 제한 ${limit}자: ${path}"

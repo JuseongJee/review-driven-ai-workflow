@@ -2,8 +2,11 @@
 
 ## 루트 문서
 
+`AGENTS.md`
+- 프로젝트 고유 규칙 (모든 AI 공통). Claude Code 가 아닌 AI 가 읽을 곳 안내
+
 `CLAUDE.md`
-- 프로젝트 고유 규칙과 rd-workflow 규칙 목차
+- 첫 줄 `@AGENTS.md` 로 `AGENTS.md` 를 읽음. Claude Code 전용 내용과 rd-workflow 규칙 목차
 
 `.claude/rules/rd-workflow/`
 - rd-workflow 규칙 (core·task-tracking·efficiency)
@@ -69,7 +72,7 @@
 - PR 템플릿
 
 `AGENTS.md`
-- Git 워크플로 규칙과 핸드오프 규칙
+- Claude 전용 도구 대응표, Git 워크플로 규칙과 핸드오프 규칙
 
 
 `guides/`

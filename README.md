@@ -145,7 +145,8 @@ promote → 축약 REQUEST → 구현 → 검증 → 재분류 → diff review �
 ## 구조
 
 ```
-CLAUDE.md              ← 프로젝트 규칙 (프로젝트 소유 — sync 가 덮어쓰지 않음)
+AGENTS.md              ← 프로젝트 규칙, 모든 AI 공통 (프로젝트 소유 — sync 가 덮어쓰지 않음)
+CLAUDE.md              ← 첫 줄 @AGENTS.md + Claude Code 전용 내용 (프로젝트 소유)
 .claude/rules/rd-workflow/ ← rd-workflow 워크플로 규칙 (템플릿 소유 — sync 가 덮어씀)
 PROJECT_CONTEXT.md     ← 프로젝트 기술 컨텍스트 (처음에 한 번 채움)
 REQUEST.md             ← 현재 작업 요청
@@ -165,7 +166,7 @@ rd-workflow-workspace/ ← 작업 산출물 (specs, plans, reports, backlog)
 
 CLAUDE.md에 규칙을 쓰면 모델이 무시할 수 있습니다. 이 템플릿은 세 레이어를 겹쳐서 제어력을 높입니다:
 
-- **선언적 규칙** (`.claude/rules/rd-workflow/` 와 프로젝트 `CLAUDE.md`) — 기본 행동 지침
+- **선언적 규칙** (`.claude/rules/rd-workflow/` 와 프로젝트 `AGENTS.md`·`CLAUDE.md`) — 기본 행동 지침
 - **Skill 주입** (rd-workflow skill) — 도구 호출로 절차를 강제 로드
 - **코드 강제** (Hooks, 쉘 스크립트) — 검증을 물리적으로 건너뛸 수 없게
 
@@ -181,7 +182,7 @@ CLAUDE.md에 규칙을 쓰면 모델이 무시할 수 있습니다. 이 템플�
 - **Cross-review** — 다른 모델(Codex, Claude Code)로 교차 리뷰하여 품질 확보
 - **Skill 라우팅** — 작업 유형에 따라 적절한 skill을 자동 선택
 
-사용자가 직접 다룰 필요는 없습니다. 상세가 궁금하면 `.claude/rules/rd-workflow/` 를 참조하세요. 프로젝트 고유 규칙은 `CLAUDE.md` 의 `## 프로젝트 규칙` 에 적습니다.
+사용자가 직접 다룰 필요는 없습니다. 상세가 궁금하면 `.claude/rules/rd-workflow/` 를 참조하세요. 프로젝트 고유 규칙은 `AGENTS.md` 의 `## 프로젝트 규칙` 에 적습니다.
 
 ## 상세 문서
 
