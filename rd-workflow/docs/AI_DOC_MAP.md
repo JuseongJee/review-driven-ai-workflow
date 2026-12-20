@@ -84,6 +84,9 @@
 [`guides/team-overlay-migration.md`](guides/team-overlay-migration.md)
 - 기존 설치를 submodule 구조로 이관
 
+[`guides/test-cost.md`](guides/test-cost.md)
+- 테스트 비용 점검 — 테스트를 만들 때와 spec/plan·리뷰에서 테스트를 점검할 때의 다섯 항목
+
 [`guides/mutation-check.md`](guides/mutation-check.md)
 - 변이 확인 규약(선택 검증 수단) — 새 부정 명제·회귀 단언이 대상 훼손 시 실제로 실패하는지 확인하는 절차와 결과표
 
