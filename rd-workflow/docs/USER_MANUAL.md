@@ -271,7 +271,7 @@ Notion/Confluence 등에 기획서가 있을 때:
 | `/fr list` | 활성 항목 목록 (우선순위 순) |
 | `/fr pri` | AI가 우선순위 평가 후 즉시 반영 |
 | `/fr groom [--ask] [제목들]` | idea 항목을 검증해 권장 판정(validated·parked·dropped)대로 자동 정리 (제목 없으면 idea 전부). 사용자 판단이 필요한 항목만 묻고, `--ask` 를 주면 반영 전에 권장표 전체를 확인받습니다. `fr-groom` skill 을 부르며, 이 경로에서는 effort 만 높아집니다 |
-| `/fr-groom [--ask] [제목들]` | 위와 같은 groom 을 skill 에 정한 모델·effort(기본 Fable·high)로 돌립니다. 대상 FR 전부의 판정 권장표를 한 번에 보이고 기록·상태 반영까지 합니다 |
+| `/fr-groom [--ask] [제목들]` | 위와 같은 groom 을 skill 에 정한 모델·effort(기본 Opus·high)로 돌립니다. 대상 FR 전부의 판정 권장표를 한 번에 보이고 기록·상태 반영까지 합니다 |
 | `/fr archive` | done/dropped 항목 인덱스에서 일괄 삭제 |
 | `/fr park <제목>` | 항목을 parked로 이동 (재평가 조건 입력) |
 | `/fr status <제목> <상태>` | 항목 상태 변경 (모든 전이 방향 지원) |

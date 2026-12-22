@@ -160,7 +160,7 @@ spec-plan-review 의 codex effort override(high)는 2026-09-30 실측 재평가 
 "judge": {
   "enabled": true,
   "candidates": [
-    { "tool": "claude", "model": "fable", "effort": null }
+    { "tool": "claude", "model": "opus", "effort": null }
   ]
 }
 ```
@@ -190,10 +190,10 @@ spec-plan-review 의 codex effort override(high)는 2026-09-30 실측 재평가 
   "login_wait_seconds": 180,
   "reviewers": [
     { "tool": "codex",  "model": "gpt-6.1-sol", "effort": null },
-    { "tool": "claude", "model": "fable",       "effort": null }
+    { "tool": "claude", "model": "opus",        "effort": null }
   ],
   "model_rank": {
-    "claude": ["fable", "opus", "sonnet", "haiku"]
+    "claude": ["opus", "fable", "sonnet", "haiku"]
   }
 }
 ```
@@ -219,7 +219,7 @@ spec-plan-review 의 codex effort override(high)는 2026-09-30 실측 재평가 
 
 - 후보는 적힌 순서대로 보아 `max_reviewers` 개까지 뽑고, 빠진 자리는 다음 후보로 채웁니다. 같은 도구를 모델만 달리해 여러 번 적을 수 있습니다. 쓸 수 있는 자리가 2개 미만이면 단일 리뷰입니다.
 - 리뷰어 칸(`review.<도구>`)의 모델·effort 와 규칙은 이 목록에 적용하지 않습니다. Codex 계열 이름은 판정 후보와 같이 모델 목록에서 풀고, 풀지 못한 후보는 뺍니다.
-- 작업 AI 와 모델 계열이 같은 후보는 `model_rank` 의 순위에서 작업 모델보다 상위일 때만 뽑습니다. 순위 목록이 없으면 같은 계열 후보는 뽑히지 않습니다. 조각은 모델 이름의 `-` 로 나눈 토막과 맞춥니다(`opus` 는 `claude-opus-5-5`·`claude-opus-5-5-high` 와 맞음). 목록에 적힌 것만 보며 이름으로 상하를 추측하지 않습니다.
+- 작업 AI 와 모델 계열이 같은 후보는 `model_rank` 의 순위에서 작업 모델보다 상위일 때만 뽑습니다. 순위 목록이 없으면 같은 계열 후보는 뽑히지 않습니다. 조각은 모델 이름의 `-` 로 나눈 토막과 맞춥니다(`opus` 는 `claude-opus-5-5`·`claude-opus-5-5-high` 와 맞음). 목록에 적힌 것만 보며 이름으로 상하를 추측하지 않습니다. 위 예시에서는 작업 모델이 `opus` 이면 claude 자리가 빠지고 codex 만 남아 단일 리뷰로 돕니다. `fable`·`sonnet`·`haiku` 이면 codex 와 claude(opus) 가 함께 리뷰합니다.
 - 작업 모델을 스크립트가 읽지 못하는 환경에서는 환경 변수 `RD_AUTHOR_MODEL=<모델 이름>` 으로 알려 줍니다.
 - 허용값 밖의 후보는 경고하고 뺍니다. `max_reviewers`·`login_wait_seconds` 가 허용값 밖이면 경고하고 기본값을 씁니다. `model_rank` 의 형식이 틀린 계열은 경고하고 순위 목록이 없는 것으로 봅니다.
 - agy 자리는 어댑터가 `agy -p … --mode auto` 로 띄웁니다. 셸 명령은 agy 터미널 샌드박스 안에서 묻지 않고 실행하고, 샌드박스 밖 명령은 agy 의 안전 검토가 판정합니다. 무인 실행은 승인이 필요한 도구를 기다리지 않고 거부합니다(agy 1.5.32, 2026-12-18 실측).
