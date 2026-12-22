@@ -105,7 +105,7 @@ effort 상속도 같은 transcript 를 읽습니다. `type` 이 `assistant` 인 
 | 단계 | 추천 모델 | 근거 | 제어 방식 | 위험 포인트 |
 |------|----------|------|-----------|------------|
 | orchestration | opus | 워크플로 판단, 규칙 준수 | advisory | - |
-| design | opus. 설계가 열려 있고 틀리면 다시 만드는 비용이 크면 fable(`PROMOTE.md` 「작업 세션 모델 기준」) | 창의적 설계 판단 필요 | advisory | Sonnet은 얕은 대안 |
+| design | opus. `xhigh` 이상으로도 모자랐던 작업만 fable(`PROMOTE.md` 「작업 세션 모델 기준」) | 창의적 설계 판단 필요 | advisory | Sonnet은 얕은 대안 |
 | spec | sonnet | 설계 완료 후 구조화 | advisory | 설계 문답 품질 의존 |
 | plan | sonnet | spec → task 분해 | advisory | task 경계 품질 차이 가능 |
 | review_author | sonnet | 피드백 반영/수정 | advisory | Reviewer 잘못된 지적 무비판 수용 가능 |

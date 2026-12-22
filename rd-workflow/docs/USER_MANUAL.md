@@ -413,7 +413,7 @@ Author 턴 작성 → Reviewer 턴 실행 (외부 AI)
 - 옛 키(`review-tools.json` 의 `tools.claude.model`·`tools.codex.reasoning_effort`·`tools.codex.small_task_reasoning_effort`·`overrides.<종류>.tools.codex.reasoning_effort`)는 읽지 않습니다. 남아 있으면 리뷰 턴이 `models.json` 의 어느 칸으로 옮길지 알리는 경고를 냅니다.
 - 무인 세션 칸 `headless.claude.model`·`headless.claude.effort` 는 `/fr do --headless`·`autopilot_headless.sh` 가 띄우는 `claude -p` 세션의 모델과 effort 입니다. `ralph_drain.sh` 의 `--model`·`--effort` 플래그가 이 칸을 이깁니다.
 - 세션 칸 `session.claude.model`·`session.claude.effort` 는 promote 가 띄우는 작업 세션의 모델과 effort 입니다. 예시 파일의 두 값은 `null` 입니다.
-- 모델 칸이 비어 있으면 작업을 띄우는 AI 세션이 작업마다 모델을 정합니다. 설계가 열려 있고 틀리면 다시 만드는 비용이 큰 작업만 `fable`, 나머지는 `opus` 이고, 시작 보고에 모델과 이유를 적습니다. 다른 모델을 원하면 「이 작업은 opus 로」 처럼 말하면 됩니다. 기준은 `rd-workflow/docs/flows/PROMOTE.md` 「작업 세션 모델 기준」 입니다.
+- 모델 칸이 비어 있으면 작업을 띄우는 AI 세션이 작업마다 모델을 정합니다. 기본은 `opus` 입니다. `opus` 를 `xhigh` 이상으로 돌려도 모자랐던 작업에는 AI 가 `fable` 을 제안해 사용자가 정하고, 시작 보고에 모델과 이유를 적습니다. 다른 모델을 원하면 「이 작업은 fable 로」 처럼 말하면 됩니다. 기준은 `rd-workflow/docs/flows/PROMOTE.md` 「작업 세션 모델 기준」 입니다.
 - effort 칸이 비어 있거나 promote 를 직접 실행해 값을 넘기지 않으면 부모 세션을 따라갑니다. 한 번만 바꾸는 환경 변수 `RD_SESSION_MODEL`·`RD_SESSION_EFFORT` 가 세션 칸을 이깁니다. 대화형 `/fr do` 는 세션 칸과 상관없이 줄기마다 두 값을 넘깁니다.
 - 값을 넘기지 않으려면 `default` 를 적습니다. 이때는 부모 세션도 따라가지 않고 CLI 기본값으로 뜹니다.
 - 구현 subagent 칸 `subagent.claude.model`·`subagent.claude.effort` 는 implement-reviewed-plan·autopilot 이 subagent 를 띄울 때 Agent 도구에 넘기는 모델과 effort 입니다. 예시 파일의 두 값은 `null` 입니다. 비어 있으면 모델은 `sonnet` 이고 effort 는 넘기지 않습니다.
