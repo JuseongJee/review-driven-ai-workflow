@@ -48,7 +48,7 @@
 - promote 단계: 문서 이관·세션 기동(작업 세션 모델 기준)·대상 선택·`--no-worktree` 마감·취소
 
 `flows/LIGHT.md`
-- `light` 등급 체크리스트와 light 줄기 체크리스트
+- `light` 등급 체크리스트와 light 줄기 체크리스트, 혼자 하는 `standard` 작업의 줄기 체크리스트(비교 중)
 
 `flows/AUTONOMY.md`
 - 자율 실행 공용 규칙(멈추지 않기·중단 조건·skill 호출 권한)

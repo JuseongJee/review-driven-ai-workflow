@@ -80,8 +80,8 @@ bash rd-workflow/scripts/model_select.sh show [review [<리뷰 종류>] | headle
 - 허용값 밖의 값(숫자·빈 문자열·`Opus` 처럼 대문자가 섞인 이름·`lowest` 등)은 경고하고 비어 있는 것으로 봅니다.
 - 파일이 JSON 객체 하나가 아니거나 `review`·`review.<도구>` 가 객체가 아니면 경고하고 그 도구의 모델·effort 를 넘기지 않습니다. `review.codex.review_types` 만 객체가 아니면 그 칸만 비어 있는 것으로 봅니다.
 - jq 가 없으면 `models.json`·`review-tools.json` 을 쓰지 않고 모델·effort 를 넘기지 않습니다.
-- 배포 예시(`models.json.example`)의 `review.codex.model` 은 고정 이름 `gpt-6.1-sol` 입니다. gpt-6.2-sol 은 불확실한 지적을 많이 내 리뷰 턴을 늘린다는 관찰이 있어 한 단계 아래 모델로 고정했습니다. 예시를 복사해 만든 `models.json` 만 이 값을 쓰고, 이미 있는 `models.json` 은 템플릿 갱신이 덮지 않습니다.
-- 고정 이름이므로 Codex 기본 모델이 올라가도 이 값은 따라가지 않고, 낡았다고 알리지도 않습니다. 새 모델로 옮기려면 이 칸을 손으로 고칩니다(계열 이름 `sol` 이면 늘 최신, 칸을 지우면 `~/.codex/config.toml` 의 모델). Codex 가 `gpt-6.1-sol` 을 더는 받지 않으면 리뷰 턴이 모델 거부로 실패하므로 그때도 이 칸을 고칩니다.
+- 배포 예시(`models.json.example`)의 `review.codex.model` 은 고정 이름 `gpt-6.3-astra` 이고, Codex effort 칸(`effort`·`small_task_effort`·`review_types.spec-plan-review.effort`)은 모두 `high` 입니다. gpt-6.2-sol 이 불확실한 지적을 많이 내 gpt-6.1-sol 로 고정했다가, gpt-6.3-astra 를 다른 저장소에서 `high` 로 써 온 기록을 보고 옮겼습니다. 예시를 복사해 만든 `models.json` 만 이 값을 쓰고, 이미 있는 `models.json` 은 템플릿 갱신이 덮지 않습니다.
+- 고정 이름이므로 Codex 기본 모델이 올라가도 이 값은 따라가지 않고, 낡았다고 알리지도 않습니다. 새 모델로 옮기려면 이 칸을 손으로 고칩니다(계열 이름 `astra` 이면 늘 최신, 칸을 지우면 `~/.codex/config.toml` 의 모델). Codex 가 `gpt-6.3-astra` 를 더는 받지 않으면 리뷰 턴이 모델 거부로 실패하므로 그때도 이 칸을 고칩니다.
 
 Codex effort 는 아래 칸 가운데 처음 값이 있는 칸을 씁니다.
 
@@ -189,8 +189,8 @@ spec-plan-review 의 codex effort override(high)는 2026-09-30 실측 재평가 
   "max_reviewers": 3,
   "login_wait_seconds": 180,
   "reviewers": [
-    { "tool": "codex",  "model": "gpt-6.1-sol", "effort": null },
-    { "tool": "claude", "model": "opus",        "effort": null }
+    { "tool": "codex",  "model": "gpt-6.3-astra", "effort": "high" },
+    { "tool": "claude", "model": "opus",          "effort": null }
   ],
   "model_rank": {
     "claude": ["opus", "fable", "sonnet", "haiku"]
