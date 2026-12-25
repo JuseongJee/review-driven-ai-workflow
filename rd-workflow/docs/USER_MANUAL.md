@@ -142,7 +142,10 @@ idea → validated → ready-for-request → (REQUEST로 승격)
   ↓                                       ↓
 parked (보류)                           done / dropped
 blocked (무인 드레인 set-aside → validated 로 복원 재시도)
+awaiting-merge (구현 완료, PR 머지 대기 → 머지되면 done, 더 할 일이 생기면 validated)
 ```
+
+구현은 끝났고 팀 PR 머지만 남은 FR 은 `/fr status <제목> awaiting-merge --note "<PR 주소 또는 사유>"` 로 둡니다. `/fr do`·autopilot 이 다시 고르지 않고, `/fr list` 의 「머지 대기」 구역에 기다리는 PR 과 함께 보입니다.
 
 ---
 
